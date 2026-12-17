@@ -4,7 +4,7 @@
 
 This is a sequence of questions to answer. Each stage should leave something useful if the project stops there. Later stages are possibilities, with no schedule or staffing assumptions.
 
-**Current scope — design documents only.** The first draft covers the two storage modes and a cross-department handoff. Its claims still need review. No implementation work is scheduled.
+**Current scope — design documents only.** The [first research pass](docs/architecture-review.md) identified decisions to test with operators. No implementation work is scheduled. A checkmark here records a written exercise or review only.
 
 ## 1. Describe a production on paper
 
@@ -12,8 +12,10 @@ This is a sequence of questions to answer. Each stage should leave something use
 
 - [x] Describe a solo editor’s single file and a team’s modular project using one [logical model](docs/project-format.md).
 - [x] Trace [a picture change through four departments](docs/twelve-frame-change.md), including a failed save and a recovery.
-- [ ] Walk through a documentary with synced dual-system sound, proxies, transcripts, multicam and a relink to camera originals.
-- [ ] Walk through a feature with several reels, shared shots, alternate cuts and simultaneous editorial teams.
+- [x] Draft [a documentary walkthrough](docs/production-exercises.md#1-a-documentary-relink) with dual-system sound, proxies, transcripts, multicam and a relink to camera originals.
+- [x] Draft [a feature walkthrough](docs/production-exercises.md#2-two-reels-and-a-trailer) with several reels, shared shots, alternate cuts and simultaneous editorial teams.
+- [x] Compare documented professional workflows and challenge the design with [failure cases](docs/production-exercises.md#3-a-save-that-might-have-succeeded).
+- [ ] Have an assistant editor and sound editor independently trace the documentary case. Compare source, channel and sync decisions using the [review worksheet](docs/production-exercises.md#review-worksheet).
 - [ ] Ask practitioners where each example breaks. Record the unresolved decisions and a reason for each proposed rule.
 
 **Exit check.** For every handoff, two readers can independently identify the source media, exact cut, owners, pending changes and last recoverable version. A disagreement identifies a gap in the design.
@@ -25,11 +27,12 @@ This is a sequence of questions to answer. Each stage should leave something use
 **Question — Could two independent tools agree on the same project?**
 
 - [ ] Define the minimum records for source media, time, bins, sequences, tracks, clips, transitions and dependencies. Specify exact time and rounding at edit boundaries.
-- [ ] Define what a revision and a production snapshot guarantee. Separate private work, published versions and approvals.
+- [ ] Define the guarantees for a working revision, a published result, acceptance into a cut, a production snapshot and a scoped approval. Resolve how changed or missing dependencies affect each.
+- [ ] Compare bin-wide ownership with separate sequence ownership. Specify Save Bin during a concurrent move and prevent inconsistent snapshots and cyclic nesting.
 - [ ] Specify capabilities, version negotiation, opaque extensions, missing records and safe refusal to write.
 - [ ] Document the two physical storage options, including conversion, backup, retention, integrity checks and recovery.
 - [ ] Write small worked examples with expected outcomes. Include duplicate filenames, mixed rates, audio below frame boundaries and an unsupported effect.
-- [ ] Compare the model with existing editorial interchange and production workflows. State which details can round-trip and which would need a warning or a rendered substitute.
+- [ ] Expand the [interchange comparison](docs/architecture-review.md#6-what-can-interchange-actually-promise) into route-specific examples. Specify expected fidelity, substitutions and warnings. Leave actual round-trip claims for receiver tests.
 
 **Exit check.** An independent reader can reconstruct the example timelines, identify unsupported edits and explain what each save may change without consulting Cadence internals.
 
@@ -39,6 +42,7 @@ This is a sequence of questions to answer. Each stage should leave something use
 
 **Future experiment.** If implementation begins, test the smallest useful reader and writer before building an editor.
 
+- [ ] Exercise both formats with one writer first. Preserve external department handoffs without requiring a shared service.
 - [ ] Test opening a small cut without loading unrelated timelines or decoding every media file.
 - [ ] Save a trim to a single file and to a modular project. Inspect what was read, written and retained as history.
 - [ ] Convert both ways into new destinations. Reopen independently and compare identities, edits, dependencies, revision coverage and media references.
@@ -62,6 +66,7 @@ This is a sequence of questions to answer. Each stage should leave something use
 
 **Future experiment.** Two people, two physical machines, one modular project.
 
+- [ ] Compare direct shared storage and a local coordinator against [the same failure cases](docs/production-exercises.md#3-a-save-that-might-have-succeeded). Check stale ownership even when the base revision is unchanged.
 - [ ] Save different bins simultaneously and compete for the same bin. Verify read-only browsing, ownership transfer and stale-writer refusal.
 - [ ] Move an item between bins during a concurrent edit. Interrupt the connection during publication, reconnect and retry.
 - [ ] Test sleep, network partitions, renamed paths, case differences and delayed directory listings across macOS, Windows and Linux.

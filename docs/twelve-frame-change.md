@@ -20,7 +20,7 @@ For this example, each shot plays at normal speed and maps directly to the sourc
 
 ## Editorial shortens the street shot
 
-The editor removes the last twelve frames of A and closes the gap. Picture revision 21 keeps the identities of all three shot instances. The selected source ranges for B and C stay unchanged.
+The editor removes the last twelve frames of A and closes the gap. Picture revision 21 keeps the identities of all three shot instances. The selected source ranges for B and C stay unchanged. Saving 21 makes it recoverable. Publishing it for sound gives the mixer a specific change to inspect.
 
 | Shot | Sequence frames in picture 21 | Source frames | Length |
 | --- | --- | --- | ---: |
@@ -40,11 +40,13 @@ The cut is now 9.5 seconds long. The door slam belongs at frame 108, or sample 2
 | VFX | B still uses the same source frames and composite 3. Moving B earlier alone does not require a new render in this example. A composite that samples sequence time would need another check. |
 | Delivery | An operator assembling a new review can see that mix 7 targets picture 20. Require an explicit compatibility decision before approving a new combination. |
 
-The mixer accepts the change, adjusts the fade and publishes mix 8 against picture 21. After checking the unchanged grade and composite, the operator creates **Review B**. Its inputs are picture 21, mix 8, grade 4 and composite 3. Both reviews remain independently recoverable.
+The mixer accepts the change, adjusts the fade and publishes mix 8 against picture 21. After checking the unchanged grade and composite, the operator creates **Review B**. Its inputs are picture 21, mix 8, grade 4 and composite 3. Both reviews remain independently recoverable while their dependencies are retained.
+
+The director approves Review B **for timing** after watching a specific review movie. That decision covers the timing in that movie. Final color and the theatrical mix still await their own decisions. If picture 22 appears tomorrow, Review B and its approval still refer to picture 21.
 
 ## Stress the same story
 
-**The network drops after Save.** The editor reconnects without a confirmation. If the original operation published picture 21, report that success once. If it never committed, retain the draft and verify the base and ownership before retrying. If the outcome cannot be established, show that uncertainty and keep the draft safe.
+**The network drops after Save.** The editor reconnects without a confirmation. If the original operation committed picture 21, report that success once. If it never committed, retain the draft and verify the base and ownership before retrying. If the outcome cannot be established, show that uncertainty and keep the draft safe. [What if a second editor took over?](production-exercises.md#3-a-save-that-might-have-succeeded)
 
 **A sequence moves between bins.** The assistant moves a sequence from Reel 04 to a selects bin. Interrupt the move between writes. A fresh reader should find one complete placement, either the old one or the new one. The reader must never silently display a missing or duplicate sequence.
 

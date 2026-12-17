@@ -2,7 +2,7 @@
 
 **A proposed nonlinear editor for picture, sound, color and visual effects.**
 
-Imagine cutting a scene while the sound editor mixes yesterday’s version. You shorten a shot by twelve frames. The mixer can see what changed, audition the new timing and keep working against the old cut until the new mix is ready. Yesterday’s approved version still opens with the exact picture and sound that went to review.
+Imagine cutting a scene while the sound editor mixes yesterday’s version. You shorten a shot by twelve frames. The mixer can see what changed, audition the new timing and keep working against the old cut until the new mix is ready. Yesterday’s approval still points to exactly what went to review. If an input goes missing, the project tells you which one.
 
 That’s the problem Cadence starts with. How do we let people work independently and still know exactly which pieces belong together?
 
@@ -14,13 +14,15 @@ That’s the problem Cadence starts with. How do we let people work independentl
 | --- | --- | --- |
 | Best fit | One editor, a portable handoff, an archive | A team sharing work across departments |
 | What you manage | One project document | A project directory with independently saved parts |
-| Save behavior | Commit changed records together inside the document | Publish independent revisions, coordinating changes that cross boundaries |
-| Collaboration | One writer at a time | Multiple writers on different parts of the production |
+| Save behavior | Commit changed records together inside the document | Save independent revisions, coordinating changes that cross boundaries |
+| Collaboration goal | One writer at a time | Multiple writers on separate parts, where storage supports safe coordination |
 
 Both modes should offer the same bins, sequences, stable identities and recovery tools. Opening a bin is a way to browse. It should never reserve the bin for editing. A project can reference external footage in either mode.
 
 ## Read the design
 
+- **[Architecture review](docs/architecture-review.md)** — lessons from professional workflows and the assumptions most likely to break.
+- **[Production exercises](docs/production-exercises.md)** — a documentary relink, a feature and trailer, a lost save confirmation, concurrent changes and an incomplete archive.
 - **[Roadmap](ROADMAP.md)** — the smallest useful stages, what each would prove and where work can pause.
 - **[Project format architecture](docs/project-format.md)** — what gets saved, who owns it, and how both storage modes preserve the same editorial decisions.
 - **[A twelve-frame change](docs/twelve-frame-change.md)** — a worked example across picture, sound, grading, VFX and delivery, including what happens if a save is interrupted.
