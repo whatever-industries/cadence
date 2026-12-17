@@ -1,0 +1,34 @@
+# Cadence
+
+**A proposed nonlinear editor for picture, sound, color and visual effects.**
+
+Imagine cutting a scene while the sound editor mixes yesterday’s version. You shorten a shot by twelve frames. The mixer can see what changed, audition the new timing and keep working against the old cut until the new mix is ready. Yesterday’s approved version still opens with the exact picture and sound that went to review.
+
+That’s the problem Cadence starts with. How do we let people work independently and still know exactly which pieces belong together?
+
+> **Design phase.** This repository contains a roadmap and working proposals. There is no application to install, no finalized file format and no release schedule. Cadence is a working name.
+
+## One production, two ways to store it
+
+| | Single file | Modular project |
+| --- | --- | --- |
+| Best fit | One editor, a portable handoff, an archive | A team sharing work across departments |
+| What you manage | One project document | A project directory with independently saved parts |
+| Save behavior | Commit changed records together inside the document | Publish independent revisions, coordinating changes that cross boundaries |
+| Collaboration | One writer at a time | Multiple writers on different parts of the production |
+
+Both modes should offer the same bins, sequences, stable identities and recovery tools. Opening a bin is a way to browse. It should never reserve the bin for editing. A project can reference external footage in either mode.
+
+## Read the design
+
+- **[Roadmap](ROADMAP.md)** — the smallest useful stages, what each would prove and where work can pause.
+- **[Project format architecture](docs/project-format.md)** — what gets saved, who owns it, and how both storage modes preserve the same editorial decisions.
+- **[A twelve-frame change](docs/twelve-frame-change.md)** — a worked example across picture, sound, grading, VFX and delivery, including what happens if a save is interrupted.
+
+The ambition is a whole post-production workflow, from ingest and logging through finishing and archive. The first design task is much smaller. Can two people reconstruct the same cut from the same saved revisions, even if the production has moved on?
+
+## Feedback
+
+[Open a design issue](https://github.com/whatever-industries/cadence/issues) with a real editorial or post-production scenario. Tell us what each person was working on, what changed and what must survive a save, handoff or recovery. Please use fictional examples or material you have permission to share.
+
+Work can proceed in small, independent steps. An item on the roadmap carries no delivery commitment.
