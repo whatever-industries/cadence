@@ -1,6 +1,6 @@
 # Cadence
 
-**A proposed nonlinear editor for picture, sound, color and visual effects.**
+**A proposed nonlinear editor for picture, sound, color, visual effects and captions.**
 
 Imagine cutting a scene while the sound editor mixes yesterday’s version. You shorten a shot by twelve frames. The mixer can see what changed, audition the new timing and keep working against the old cut until the new mix is ready. Yesterday’s approval still points to exactly what went to review. If an input goes missing, the project tells you which one.
 
@@ -15,9 +15,11 @@ That’s the problem Cadence starts with. How do we let people work independentl
 | Best fit | One editor, a portable handoff, an archive | A team sharing work across departments |
 | What you manage | One project document | A project directory with independently saved parts |
 | Save behavior | Commit changed records together inside the document | Save independent revisions, coordinating changes that cross boundaries |
-| Collaboration goal | One writer at a time | Multiple writers on separate parts, where storage supports safe coordination |
+| Collaboration goal | One writer at a time | Five departments working simultaneously on the same timeline |
 
 Both modes should offer the same bins, sequences, stable identities and recovery tools. Opening a bin is a way to browse. It should never reserve the bin for editing. A project can reference external footage in either mode.
+
+On shared storage with verified coordination, a picture editor could trim a shot while a mixer rides dialogue levels, a colorist grades, a VFX artist replaces a reflection and a captioner revises a cue. [Mixing and audio editing](docs/project-format.md#audio-mixing-and-audio-editing) have separate histories so a level adjustment can proceed even when moving a linked clip requires coordination.
 
 ## Read the design
 
@@ -25,7 +27,7 @@ Both modes should offer the same bins, sequences, stable identities and recovery
 - **[Production exercises](docs/production-exercises.md)** — a documentary relink, a feature and trailer, a lost save confirmation, concurrent changes and an incomplete archive.
 - **[Roadmap](ROADMAP.md)** — the smallest useful stages, what each would prove and where work can pause.
 - **[Project format architecture](docs/project-format.md)** — what gets saved, who owns it, and how both storage modes preserve the same editorial decisions.
-- **[A twelve-frame change](docs/twelve-frame-change.md)** — a worked example across picture, sound, grading, VFX and delivery, including what happens if a save is interrupted.
+- **[A twelve-frame change](docs/twelve-frame-change.md)** — five people working on one timeline, from a picture change to a new review copy.
 
 The ambition is a whole post-production workflow, from ingest and logging through finishing and archive. The first design task is much smaller. Can two people reconstruct the same cut from the same saved revisions, even if the production has moved on?
 

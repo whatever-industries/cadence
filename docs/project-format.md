@@ -4,7 +4,7 @@
 
 **Working draft · 17 December 2026.** This document proposes behavior that an editor and an independent tool should agree on. It leaves the byte layout, file extension, locking mechanism and implementation language open.
 
-The [architecture review](architecture-review.md) explains the professional workflows behind these proposals. The [production exercises](production-exercises.md) describe ways to disprove them. In particular, separate sequence ownership and the choice of shared storage authority remain hypotheses.
+The [architecture review](architecture-review.md) explains the professional workflows behind these proposals. The [production exercises](production-exercises.md) describe ways to disprove them. [Five departments working on one timeline](#five-departments-on-one-timeline) is a design goal. The precise write boundaries and choice of storage authority still need validation.
 
 ## The central promise
 
@@ -29,7 +29,7 @@ Keep decisions traceable if an approval is withdrawn or replaced. A new render, 
 | Property | Single file | Modular project |
 | --- | --- | --- |
 | User-facing form | One portable document | A directory opened as one production |
-| Writer policy | One active writer | Start with one writer. Permit independent writers only under verified coordination. |
+| Writer policy | One active writer | Concurrent departmental writes on one timeline once safe coordination is verified |
 | Ordinary save | Commit a new document revision referring to changed and unchanged records | Commit new revisions for the affected units only |
 | Coordinated save | One commit inside the container | One decision across the affected units |
 | Recovery | Locate an earlier valid document revision and its records | Recover a bin independently or reopen a consistent production snapshot |
@@ -46,7 +46,12 @@ Both modes should support incremental saves, independent bin histories, selectiv
 | Project | Stable identity, project settings, root bin, capabilities and shared definitions |
 | Bin | Name, parent, ordered membership and stable references to direct items and child bins |
 | Media asset | Stable source identity, stream descriptions, observed fingerprints, source timecode and available representations |
-| Sequence | Tracks, distinct clip placements, source ranges, edits, transitions, effects, automation and dependencies |
+| Sequence | Stable timeline identity, timebase and links to independently versioned editorial, sound, color, VFX and caption records |
+| Picture edit | Picture tracks, placements, source ranges, transitions, retimes and stable links to associated audio placements |
+| Audio edit | Audio tracks and clip placements, source channels, sample ranges, sync offsets, fades and crossfades |
+| Mix | Processing, buses, routing, gain, pan, sends and automation targeting stable track, bus or placement identities |
+| Grade and composite | Separate records for color and VFX, each tied to a placement or an explicitly shared source and its inputs |
+| Caption track | Language, purpose, stable cue identities, text, accessibility information, styles, anchors and timing |
 | Department result | Exact input versions, timing, scope, artifact identities, frame or sample coverage, interpretation and optional native working file |
 | Review decision | Reviewer, evidence, target, purpose, decision and any superseded decision |
 | Snapshot | Compatible revision references, exact dependency choices and the purpose of the capture |
@@ -77,9 +82,54 @@ A sequence instance identifies the object it uses and how to resolve its version
 
 An application should be able to inspect supported records while preserving unknown ones. If an edit would invalidate an extension it cannot interpret, refuse that edit or open read-only. Preserve the original and offer an explicit export with a loss report if appropriate. Never silently strip an unsupported effect to make a save succeed.
 
+## Five departments on one timeline
+
+In a shared modular project, five people should be able to open Reel 03, work at the same time and save without waiting for someone to close the timeline. They share a sequence identity. Each person can see the exact picture revision they are using and preview newer work before adopting it. The single-file document preserves the same records and history with one active writer.
+
+### Who can change what?
+
+The proposed rule is one writer per affected record. A write claim gives exclusive permission to change that record for a particular ownership generation. Viewing, playing or referencing it takes no claim. The operation determines the records required, even when one person works across several departments.
+
+| Department | Proposed write boundary | Work that can proceed alongside it |
+| --- | --- | --- |
+| Editorial | Picture structure for this sequence, including cuts, placement, order and speed | A mixer rides dialogue levels while the editor shortens a shot. |
+| Sound | Separate claims for the mix and the audio edit, initially one of each per sequence | A sound editor trims a breath while a mixer adjusts a bus against the existing audio edit. |
+| Color | Grade for a placement, or an explicitly shared grade when editing several uses together | A compositor works on the same shot. A second colorist can grade a different placement. |
+| VFX | Composite for a placement or an explicitly shared shot version | The colorist grades the currently accepted render while its replacement is in progress. |
+| Captions | Each caption track has its own claim, identified by track ID and described by language and purpose | Translators can work on separate tracks while the other departments edit. |
+
+Independent saves advance only the affected histories. Requiring every save to rewrite a common sequence record would recreate a timeline-wide lock. Collect the exact versions when capturing a checkpoint or making a handoff. Keep project-wide settings, shared source definitions and bin membership separately controlled.
+
+Some decisions affect everyone. A sequence timebase change alters the meaning of time coordinates across departments. Propose it as a separate migration with a preview of affected work. Keep the existing timebase active until all required changes can be committed together. Opening a timeline or making a routine trim never starts that migration.
+
+### Audio mixing and audio editing
+
+**Mixing** changes how existing audio sounds. A fader ride, EQ adjustment, plug-in change or bus assignment belongs to the mix. **Audio editing** changes which samples play or where they play. Moving a clip, choosing a different take, slipping sync, cutting dialogue and changing a clip crossfade belong to the audio edit. A fade drawn as track volume automation belongs to the mix. The distinction follows the data changed, even if the result sounds identical.
+
+| Operation | Decision |
+| --- | --- |
+| Adjust a dialogue bus while another editor trims picture | Save the mix against its recorded inputs. A newer picture can be reviewed separately. |
+| Slip a microphone by 240 samples without moving picture | Claim the audio edit. Flag dependent sync, cue and automation references for review. |
+| Ripple picture and its linked audio together | Require both picture and audio-edit claims and commit both changes together. If either is unavailable, leave the linked edit pending. Never silently perform a picture-only ripple. |
+| Remove an audio track and its mixer routing | Coordinate the audio edit and mix. Show affected automation and sends before removal. Preserve both if either change fails. |
+| Split a clip under an active automation pass | Keep the pass tied to its original placement and timing. Identify the resulting placements and ask how to distribute any ambiguous points before adopting the split. |
+
+### When another department changes an input
+
+An independent save can finish against a retained input revision. It cannot silently claim compatibility with a newer one. A change that requires the current state of another record must revalidate that state at commit.
+
+1. **Show the difference.** Identify the changed version, affected placements and ranges. A grade may need checking after a composite replacement even when timing is identical.
+2. **Preserve the current pass.** Leave active recording, automation, subtitles and renders on their chosen inputs. Present updates without interrupting playback.
+3. **Preview the adjustment.** Follow declared anchors. A shot-linked cue can move with the shot. A cue tied to the reel clock stays fixed. If a caption follows a sound that moved with picture, derive its new time from that sound once. Applying both offsets would shift the cue twice. Flag removed, split or repeated targets, missing handles, caption overlaps and ambiguous mappings.
+4. **Accept explicitly.** The affected owner can adopt, adjust or defer the proposal. Keep the previous version recoverable. A delivery that needs an unresolved combination cannot be marked complete.
+
+If two people target the same record, show its owner and allow inspection, a private draft or a handoff. A failed claim or stale save should block only the conflicting operation. An operator’s undo must never roll back another department’s work.
+
+See [the five-way edit](twelve-frame-change.md#five-people-working-at-once) for one timeline with overlapping changes.
+
 ## Saving and undo
 
-**Candidate policy.** A bin owns membership and ordering. Each sequence owns its editorial changes and can have one writer. A department owns its own result. Project-wide settings and shared source definitions have separate ownership. A trim advances the sequence without forcing a bin membership rewrite. Compare the added complexity with a simpler bin-wide lock before committing to this policy.
+A bin owns membership and ordering. A picture trim advances the picture revision without rewriting bin membership, audio, grades, composites or captions. A coordinated edit that changes more than one record must cover every affected owner.
 
 A bin’s history should still answer “what was in here?” A checkpoint captures a membership revision and the exact direct item revisions in a consistent view. Later edits can advance an item independently. Decide how automatic checkpoints are retained before promising a history depth.
 
@@ -137,5 +187,6 @@ For each delivery, record the selected picture, sound, text, target, color pipel
 4. What needs embedding for a portable archive, and what must remain an identified external dependency?
 5. How should schema versions, required capabilities and optional extensions be negotiated?
 6. Which operations need new identities, and how can two writable copies avoid diverging under one identity?
+7. When would sound teams need smaller write boundaries than one mix and one audio edit per sequence? Test shared buses, stems and multiple dialogue editors before adding finer locks.
 
 Use the [worked handoff](twelve-frame-change.md) to challenge these rules before choosing an encoding or storage engine.

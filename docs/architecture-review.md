@@ -18,9 +18,9 @@ This review draws on published workflows, format documentation and storage const
 
 **Counterexample.** A bin contains the theatrical cut and a trailer. The trailer editor trims a shot while the feature editor adjusts a title. If each trim rewrites the bin’s list of current sequence versions, the bin remains a point of contention even when the two sequence files are separate.
 
-**Proposed rule.** Let the bin own membership and order. Give each sequence its own revision stream and one writer. Ordinary trims do not change membership. A bin checkpoint records the exact versions selected at capture. A move changes membership under one coordinated decision. Keep Save Bin as a user action that gathers the operator’s direct changes.
+**Revised proposal.** Let the bin own membership and order. Give the picture edit one writer while other departments work on [independent records within that sequence](project-format.md#five-departments-on-one-timeline). A timeline-wide lock would force a mixer to wait for an unrelated grade. Ordinary trims do not change membership. A bin checkpoint records the exact versions selected at capture. A move changes membership under one coordinated decision. Keep Save Bin as a user action that gathers the operator’s direct changes.
 
-**Cost and fallback.** Separate sequences add more state to snapshot and restore. Compare this policy with a simpler bin lock using the [two-reel exercise](production-exercises.md#2-two-reels-and-a-trailer). If separate ownership proves too costly, support an explicitly identified bin-lock mode. Avoid per-clip locks until a real workflow requires them.
+**Cost and fallback.** Separate revisions add more state to snapshot and restore. Compare this policy with a simpler bin lock using the [two-reel exercise](production-exercises.md#2-two-reels-and-a-trailer). Coarser ownership can be a limited fallback. It cannot satisfy the [five-person trial](../ROADMAP.md#five-person-trial). Test grade and composite ownership on the same shot before considering finer locks elsewhere.
 
 ## 2. What is a shot?
 
