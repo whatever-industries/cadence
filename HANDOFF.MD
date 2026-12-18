@@ -6,7 +6,7 @@
 
 ## Start here
 
-Read [AGENTS.md](AGENTS.md), the [overview](README.md) and the [roadmap](ROADMAP.md#shared-rune-views-and-desktop-controls). Verify the Cadence checkout and remote, then inspect the working tree. Read the files on disk because the design may include uncommitted changes. Keep FilmCraft read-only as a reference.
+Read [AGENTS.md](AGENTS.md), the [overview](README.md) and the [roadmap](ROADMAP.md#shared-rune-views-and-desktop-controls). Verify the current checkout, remote and working tree before applying the [repository map](#starter-workspace). Read the files on disk because the design may include uncommitted changes. Keep FilmCraft read-only as a reference.
 
 **Current assignment — design and documentation.** This checkout contains the plans for the editor. The first deliverable is a UI translation map and a proposed first implementation step. Under AGENTS.md, each implementation step needs explicit maintainer approval. This handoff alone does not authorize a fork, code, prototypes, dependencies, CI or builds.
 
@@ -15,7 +15,7 @@ Read [AGENTS.md](AGENTS.md), the [overview](README.md) and the [roadmap](ROADMAP
 1. Inventory FilmCraft’s panels and trace one complete interaction in detail. Start with a picture-only trim from the timeline through the command handler to the updated record monitor. Trace both keyboard and pointer input. Find where the original code assumes egui state, a whole project snapshot or playback scheduled by the UI.
 2. For each mapped interaction, record the source file and symbol, trigger, focus and enablement rules, visible feedback, state owner, Rune candidate and any missing behavior. Mark unverified paths explicitly. Use the table below as a starting point.
 3. Sketch the proposed workspace in Markdown. Show the project panel, source and record monitors, transport and timeline at normal and narrow widths. Explain which pane keeps focus after a menu closes, a drag is cancelled or a panel moves.
-4. Return the map, sketch, unresolved questions and the smallest proposed implementation step with acceptance checks. Identify which crate owns each view, which command it sends and what the host supplies. Keep a clear distinction between source observations, Cadence proposals and results actually tested.
+4. Return the map, sketch, unresolved questions and the smallest proposed implementation step with acceptance checks. Identify which repository and crate own each view, which command it sends and what the host supplies. Keep a clear distinction between source observations, Cadence proposals and results actually tested.
 
 ### Source references
 
@@ -26,43 +26,53 @@ Use the revisions from the [18 December 2026 architecture review](docs/architect
 
 ## Starter workspace
 
-Plan for one Cargo workspace. The [full repository layout](docs/architecture-review.md#repository-layout) shows where future work belongs. Use this smaller subset for the first Rune milestones, adding each part when needed.
-
-**[Naming convention](docs/architecture-review.md#workspace-naming).** Use short role-based folders, `suite-` packages and `suite_` imports. For example, `crates/media/preview/` would contain `suite-preview`, imported as `suite_preview`. The plan uses target names. In the current checkout, use the manifest names such as `cadence-widgets` until a coordinated rename is approved. Keep repository links relative.
+Plan for [three separate Git repositories](docs/architecture-review.md#repository-layout). The two code repositories have their own Cargo workspaces. This tree maps the first Rune work to its intended owners. It does not assume the repositories already exist.
 
 ```text
-./
+suite-docs/
+├── ROADMAP.md
+├── HANDOFF.MD
+└── docs/                         Architecture, format and UI decisions
+
+suite-libs/
 ├── Cargo.toml
 ├── Cargo.lock
-├── apps/
-│   ├── gallery/                   Standalone control examples
-│   ├── desktop/                   Native editor host
-│   └── web/                       WASM checks for the same views
+├── apps/gallery/                 Standalone shared controls
 ├── crates/
-│   ├── core/
-│   │   ├── i18n/                  Shared message lookup and fallback
-│   │   ├── settings/              A person's settings files, read and written safely
-│   │   └── time/                  Exact rates, timecode and sample positions
-│   ├── media/
-│   │   └── cache/                 Add with real media after gallery checks
+│   ├── core/                     time/, settings/ and i18n/
+│   ├── media/cache/              Add with real media
 │   └── ui/
-│       ├── design/                Theme, typography, spacing and icons
-│       ├── widgets/               Styled Rune Kit and custom controls
-│       ├── workspace/             Docking, tabs, focus and layouts
-│       ├── components/            Shared Component Manager views when needed
-│       └── editor/                Cadence panels and command bindings
-├── assets/
-│   ├── fonts/
-│   ├── icons/
-│   └── locales/                   Trial Fluent with en/common.ftl
-├── fixtures/
-│   └── ui/                        Fictional examples shared by both hosts
-└── docs/
+│       ├── design/               Theme, typography, spacing and icons
+│       ├── widgets/              Shared Rune Kit and custom controls
+│       ├── workspace/            Docking, tabs, focus and layouts
+│       └── components/           Component Manager views when needed
+├── assets/                       fonts/, icons/ and locales/en/common.ftl
+├── fixtures/ui/                  Fictional control states
+└── tests/                        Shared contracts and examples
+
+suite-editor/
+├── Cargo.toml                    Pins one suite-libs revision
+├── Cargo.lock
+├── apps/
+│   ├── desktop/                  Native editor
+│   ├── web/                      Browser editor and review
+│   └── cli/                      Later headless editor operations
+├── crates/editor/src/            Shell, panels, bindings and workflows
+├── assets/                       Product assets and locales/en/editor.ftl
+├── fixtures/                     Editor scenarios
+├── packaging/
+└── tests/                        Editor interaction and host checks
 ```
 
-**First milestone to propose.** Show a transport toolbar, timecode display and editable field in `apps/gallery/` using `suite-design`, `suite-widgets` and `suite-time`. Use the same controls and examples in the browser host. Check focus order, keyboard activation, cancellation, disabled and read-only states. The gallery should work without the editor, project storage or a decoder.
+**Before the split.** Work against the paths that exist. The current `crates/ui/editor/` maps to `suite-editor/crates/editor/`. Keep shared controls independent of those panels. Move any editor-specific examples out of the gallery when extracting it. Record the target repository and path for each proposed change. This handoff does not authorize creating repositories, moving files or changing remotes.
 
-**Next, assemble the shell.** Keep `suite-workspace` independent of the editor. In `crates/ui/editor/src/`, put shell composition in `shell.rs`, bindings in `commands/` and `shortcuts/`, local state in `state/`, and application layouts and dialogs in `layouts/` and `dialogs/`. Start `panels/` with `project/`, `source/`, `record/` and `timeline/`. Use in-memory examples to exercise the layout and interactions.
+**[Naming convention](docs/architecture-review.md#workspace-naming).** Use short role-based folders, `suite-` packages and `suite_` imports. Until a coordinated rename, follow the current manifests, including `cadence-widgets`. Below, unqualified shared paths belong to `suite-libs/`. Paths in the current implementation are identified explicitly.
+
+**Across repositories.** After the split, verify each checkout’s remote, branch, working tree and instructions. For a new shared control, propose the API, gallery example and tests in `suite-libs` first. Then update the editor’s pin and lockfile together. A local override may help during joint work. Verify the [committed dependency](docs/architecture-review.md#changes-across-repositories) without that override before release. Keep the decision and handoff in `suite-docs`.
+
+**First milestone to propose.** Show a transport toolbar, timecode display and editable field in `suite-libs/apps/gallery/` using `suite-design`, `suite-widgets` and `suite-time`. Check the same controls in `suite-editor/apps/web/` using the pinned library version. Check focus order, keyboard activation, cancellation, disabled and read-only states. The gallery should work without the editor, project storage or a decoder.
+
+**Next, assemble the shell.** Keep `suite-workspace` independent of the editor. In `suite-editor/crates/editor/src/`, put shell composition in `shell.rs`, bindings in `commands/` and `shortcuts/`, local state in `state/`, and application layouts and dialogs in `layouts/` and `dialogs/`. Start `panels/` with `project/`, `source/`, `record/` and `timeline/`. Use in-memory examples to exercise the layout and interactions.
 
 **As the monitors and timeline arrive**, add `suite-viewer` in `crates/ui/viewer/` and `suite-timeline` in `crates/ui/timeline/`. Keep reusable drawing and gestures there. The editor panels supply session context and bind gestures to shared commands. Follow the [library boundaries](docs/architecture-review.md#library-boundaries) when replacing sample data with real services.
 
@@ -74,11 +84,11 @@ Include [localization](docs/architecture-review.md#suite-wide-localization) in t
 
 - Show System and a language override. Compare English with an artificially lengthened translation at narrow width. Remove one translated message to exercise English fallback. Include a clip count at zero, one and two.
 - Try a right-to-left label beside a Latin filename and timecode. Check glyph coverage, reading order, focus and keyboard activation in both hosts. Preserve timeline direction and the meaning of frame step controls.
-- Keep keyboard layout independent of interface language. While typing or composing text, a shortcut must respect field focus. Keep application bindings in `crates/ui/editor/src/shortcuts/` until [shared shortcut profiles](docs/architecture-review.md#when-to-add-shared-libraries-and-services) are needed.
+- Keep keyboard layout independent of interface language. While typing or composing text, a shortcut must respect field focus. Keep application bindings in `suite-editor/crates/editor/src/shortcuts/` until [shared shortcut profiles](docs/architecture-review.md#when-to-add-shared-libraries-and-services) are needed.
 
 ## Planning for optional features
 
-Keep the starter workspace small. Use the [full scaffold](docs/architecture-review.md#repository-layout) and [library responsibilities](docs/architecture-review.md#when-to-add-shared-libraries-and-services) to map future integrations. For the first Rune pass, describe the following states with fictional inputs. Avoid introducing empty crates, SDK dependencies or service connections for these examples.
+Keep both starter workspaces small. Use the [full scaffold](docs/architecture-review.md#repository-layout) and [library responsibilities](docs/architecture-review.md#when-to-add-shared-libraries-and-services) to map future integrations. For the first Rune pass, describe the following states with fictional inputs. Avoid introducing empty crates, SDK dependencies or service connections for these examples.
 
 | Rune surface | What the interaction map should show |
 | --- | --- |
@@ -95,7 +105,7 @@ Keep the starter workspace small. Use the [full scaffold](docs/architecture-revi
 
 ## Thumbnails and filmstrips in Rune
 
-**Day one.** Use fictional samples from `fixtures/ui/` in the gallery and web host. Start from the bin and timeline views in `crates/ui/editor/src/panels/bins.rs` and `timeline.rs`. Sketch both bin layouts and the same timeline at two zoom levels. Simulate delayed, missing and out-of-order responses without opening media or creating a cache.
+**Day one.** Use fictional samples from `fixtures/ui/` in the gallery and web host. In the current combined checkout, start from the bin and timeline views in `crates/ui/editor/src/panels/bins.rs` and `timeline.rs`. Sketch both bin layouts and the same timeline at two zoom levels. Simulate delayed, missing and out-of-order responses without opening media or creating a cache.
 
 | Surface | Interaction to map |
 | --- | --- |
@@ -157,11 +167,11 @@ Sketch **Get RED support**, **Locate installed provider** and **Continue with pr
 Plan for [suite-wide automation](docs/architecture-review.md#suite-wide-automation) while translating each panel. Include these distinctions in the interaction map. The first Rune work needs no MCP dependency, running server or recipe parser.
 
 1. **Keep view actions local.** Docking, focus, hover and drag previews belong to the session. Let widgets report intent to their host. For example, the gallery’s `TransportBar` passes a `TransportAction` to its callback. Its button key identifies a control. A future automation caller should request a specific playback state instead of replaying a Play/Stop toggle.
-2. **Bind operations once.** In `crates/ui/editor/src/commands/`, map the menu, palette, keyboard and pointer to one domain command. For each binding, describe its stable name, typed arguments, exact time units, target identities, base revisions and permission scope. Keep labels, keys, coordinates and Rune objects out of that contract.
+2. **Bind operations once.** In `suite-editor/crates/editor/src/commands/`, map the menu, palette, keyboard and pointer to one domain command. For each binding, describe its stable name, typed arguments, exact time units, target identities, base revisions and permission scope. Keep labels, keys, coordinates and Rune objects out of that contract.
 3. **Show the outcome.** Use the same availability checks across controls and explain disabled actions. Preview affected records. Show progress, cancellation, stale inputs, refusal and uncertain save outcomes. The shared service rechecks permissions and decides whether to apply a change. One accepted trim creates one undo step. Cancelling its preview leaves the cut unchanged.
 4. **Exercise without a server.** Compare a headless in-memory request with the [picture-only trim and refused linked ripple](#first-interaction-to-prove). Change focus between preview and confirmation. Verify the target stays fixed and a stale target requires a new preview. Record expected and observed behaviour separately.
 
-**Later integration.** The [full tree](docs/architecture-review.md#repository-layout) reserves `crates/automation/core/` for dispatch, `mcp/` for the protocol adapter, `recipes/` for execution and `scripting/` for possible later work. The standalone [MCP server](docs/mcp.md) belongs in `apps/mcp/`. Top-level `recipes/` holds [bundled workflows](docs/recipes.md). Leave room in the command palette for permitted recipes with previews. Keep the browser host free of native server dependencies.
+**Later integration.** The [full tree](docs/architecture-review.md#repository-layout) reserves `crates/automation/core/` for dispatch, `mcp/` for the protocol adapter, `recipes/` for execution and `scripting/` for possible later work. The standalone [MCP server](docs/mcp.md) belongs in `suite-libs/apps/mcp/`. `suite-libs/recipes/` holds [bundled workflows](docs/recipes.md). Leave room in the command palette for permitted recipes with previews. Keep the browser host free of native server dependencies.
 
 ## Translation order after approval
 

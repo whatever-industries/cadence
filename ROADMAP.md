@@ -24,22 +24,41 @@ FilmCraft 0.21.1 separates [editing, rendering and the desktop interface](https:
 
 ## Shared libraries and editor choices
 
-Use [one Cargo workspace](docs/architecture-review.md#repository-layout) in the Cadence repository. Keep application hosts in `apps/` and shared Rust libraries in `crates/`. Add libraries as workflows need them.
+Start with [three repositories](docs/architecture-review.md#repository-layout). This is the target layout. The existing checkout remains combined until the [repository transition](#repository-transition).
 
-Follow the [workspace naming convention](docs/architecture-review.md#workspace-naming). Use stable roles in GitHub paths, branches and internal identifiers. For example, keep `apps/desktop/`, `apps/vfx/` and `crates/ui/widgets/` through a rebrand. Package names below use the proposed `suite-` namespace. Plan any migration of existing packages separately.
+| Repository | What lives there |
+| --- | --- |
+| `suite-libs` | Shared Rust workspace, reusable Rune controls, gallery, engine, providers, MCP server, shared assets, fixtures and tests |
+| `suite-editor` | Editor workspace with desktop, web and CLI hosts, editor panels, commands, workflows, integration tests, packaging and releases |
+| `suite-docs` | This roadmap, the architecture and project format, design decisions, handoff, production exercises and component research |
+
+Shared paths below are relative to `suite-libs/`. Each application consumes the libraries at a reviewed Git revision and can ship independently.
+
+Follow the [workspace naming convention](docs/architecture-review.md#workspace-naming). Use stable roles in GitHub paths, branches and internal identifiers. For example, keep `suite-editor/apps/desktop/`, `suite-vfx/apps/desktop/` and `suite-libs/crates/ui/widgets/` through a rebrand. Package names below use the proposed `suite-` namespace. Plan any migration of existing packages separately.
 
 - **Project and editing.** Put time, project records, storage, editing and review in `crates/core/`. A headless tool should be able to inspect either storage mode.
 - **Media, playback and rendering.** Share source mapping in `crates/media/core/`, playback scheduling in `crates/media/playback/` and the [media cache](docs/architecture-review.md#shared-media-cache) in `crates/media/cache/`. Put the render backends in `crates/rendering/cpu/` and `crates/rendering/gpu/`, and platform decoders in `crates/providers/`. A future audio editor or render worker can use these libraries without starting the desktop editor.
 - **GPU infrastructure.** Put [device services](docs/architecture-review.md#gpu-infrastructure) in `crates/gpu/`, hardware codec adapters in `crates/providers/hardware/` and preview scheduling in `crates/media/preview/`. Share common shaders and image operations across applications while each host controls its own editing and delivery decisions.
 - **Effects, color and VFX.** Keep compatible frames GPU-resident through the [shared effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline). Reuse color transforms and image operations across the suite. Keep grades, composites and their acceptance decisions independently versioned.
 - **Cadence Link.** Plan [cross-project references](docs/project-format.md#cadence-link-references) from the start. Reserve `crates/core/links/`, `crates/rendering/graph/` and `crates/vfx/evaluation/` for the [shared resolver, graph and evaluator](docs/architecture-review.md#cadence-link). A rendered link should work before live FX evaluation is available.
-- **Interface.** Share the design system, controls, workspace and editor views in `crates/ui/`. Start with the [Rune gallery and shell](#shared-rune-views-and-desktop-controls).
-- **Language.** Start [suite-wide localization](docs/architecture-review.md#suite-wide-localization) with the Rune gallery. Share `crates/core/i18n/` and `assets/locales/` across Cut, FX and the browser. Add optional spelling dictionaries when caption or transcript editing needs them.
+- **Interface.** Share the design system, controls, workspace, viewer and timeline in `crates/ui/`. Compose editor views in `suite-editor/crates/editor/`. Start with the [Rune gallery and shell](#shared-rune-views-and-desktop-controls).
+- **Language.** Start [suite-wide localization](docs/architecture-review.md#suite-wide-localization) with the Rune gallery. Share `crates/core/i18n/` and common catalogs across hosts. Keep editor messages in `suite-editor/assets/locales/`. Add optional spelling dictionaries when caption or transcript editing needs them.
 - **Cadence Component Manager.** Share [installation and inventory](docs/architecture-review.md#cadence-component-manager) in `crates/core/components/`, transfers in `crates/core/downloads/` and Rune views in `crates/ui/components/`. Use `assets/manifests/` for release descriptions. Introduce real downloads with [optional transcription](#optional-transcription).
 - **Audio and interchange.** Add processing and format adapters in `crates/audio/` and `crates/interchange/` as those workflows arrive.
-- **Suite-wide automation.** Plan for [shared commands](docs/automation.md) from the first Rune panels. Put reusable adapters and workflow execution in `crates/automation/`, the Model Context Protocol (MCP) server in `apps/mcp/` and bundled definitions in `recipes/`. Each application exposes only the operations it can perform for that user.
+- **Suite-wide automation.** Plan for [shared commands](docs/automation.md) from the first Rune panels. Put reusable adapters and workflow execution in `crates/automation/`, the Model Context Protocol (MCP) server in `suite-libs/apps/mcp/` and bundled definitions in `recipes/`. Each application exposes only the operations it can perform for that user.
 
 Target native Rust and WebAssembly (WASM) from the first shared library review. Check [Craft Libs candidates](docs/architecture-review.md#what-to-reuse-from-craft-libs) for desktop-only dependencies. Share Rune views across clients while keeping Rune out of the project and editing libraries. The [browser architecture](docs/architecture-review.md#cadence-in-the-browser) separates portable decisions from local files, network access, codecs and device output.
+
+### Repository transition
+
+These are future steps, subject to implementation approval. Preserve the current history and uncommitted Rune work during migration.
+
+1. **Establish the documentation home.** Move the design set together into `suite-docs`. Check relative links and point both code repositories to the same roadmap and format. Keep build and release instructions beside the code.
+2. **Extract the shared workspace.** Move reusable time, settings, design, widgets, workspace controls, common assets and the standalone gallery to `suite-libs`. Check that the gallery and headless libraries work without the editor checkout. Record a known working commit.
+3. **Move the editor.** Put the shell and desktop and browser hosts in `suite-editor`. Pin the shared packages to that commit and record the lockfile. Verify a clean checkout without sibling paths. Compare transport, docking, shortcuts and the [picture-only trim](#first-trim-saved-from-rune) as each becomes available. Keep package renaming separate so migration faults are traceable.
+4. **Prove an independent upgrade.** Follow the [cross-repository workflow](docs/architecture-review.md#changes-across-repositories) for one shared control change. Verify the old editor pin still works, then test the new pin on desktop and WASM. Record compatibility and the rollback path before retiring the old layout.
+
+Create `suite-vfx` with the [standalone effects application](#optional-standalone-effects-application). Defer service and resource repositories until they have independent deployment or publishing needs.
 
 ### When to expand the workspace
 
@@ -110,13 +129,13 @@ The [proposed folders](docs/architecture-review.md#repository-layout) reserve pl
 
 Use the [starter workspace](docs/architecture-review.md#first-rune-workspace) and [Claude handoff](HANDOFF.MD#starter-workspace) for the [egui to Rune translation](docs/architecture-review.md#translating-filmcraft-from-egui-to-rune). Check each shared component on native and WASM targets as it is introduced.
 
-- [ ] **Design system and gallery.** Start with `apps/gallery/`, `suite-design` and `suite-widgets`. Use shared fonts and icons, fictional examples from `fixtures/ui/` and exact timecode from `suite-time`. Check keyboard focus, disabled, offline and read-only states without opening a project or loading a decoder. Exercise the same controls in `apps/web/` under WASM.
+- [ ] **Design system and gallery.** Start with `suite-libs/apps/gallery/`, `suite-design` and `suite-widgets`. Use shared fonts and icons, fictional examples from `fixtures/ui/` and exact timecode from `suite-time`. Check keyboard focus, disabled, offline and read-only states without opening a project or loading a decoder. Exercise the same controls in `suite-editor/apps/web/` under WASM.
 - [ ] **Branding check.** Change the suite and application display names in a gallery example. Confirm that paths, commands, saved layouts, component lookups and project associations remain valid.
 - [ ] **Interface language.** Trial [Fluent catalogs with Craft’s shared layout](docs/architecture-review.md#suite-wide-localization) in the [transport example](HANDOFF.MD#language-in-the-gallery) on desktop and WASM. Check expanded labels, plurals, right-to-left text, accessible names and a missing translation. Verify the same action, focus and timecode survive a language change.
 - [ ] **Preferences and shortcuts.** Test conflicting bindings in a text field and timeline. Recover a damaged preference file without losing unrelated profiles or changing the project. Reuse the [Craft Libs test cases](docs/architecture-review.md#what-to-reuse-from-craft-libs) where practical.
 - [ ] **Component Manager.** Map [Settings and contextual prompts](HANDOFF.MD#component-manager-in-rune) with fictional data. Show a speech model, a dictionary and a vendor-managed decoder. Follow a queued transfer from its prompt to Settings and back without losing focus or creating a second job. Check the browser’s restricted actions without network access.
 - [ ] **Command bindings.** Follow the [Rune handoff](HANDOFF.MD#commands-from-day-one). Give a menu, shortcut, palette entry and gesture the same action and availability rules. Use in-memory responses to show a preview, rejection and cancellation. Keep the gallery and web checks independent of an MCP server.
-- [ ] **Workspace.** Build reusable Rune Kit docking, tabs, menus and split panes in `suite-workspace`. Compose them in `suite-editor` and host the shell in `apps/desktop/`. Let people [pull a panel out by its tab bar](docs/interface-style.md#panels-and-windows) and dock it again. Check resizing, focus and layout restoration. The [first Cadence Cut window](docs/editor-window.md) does this on macOS with a sample cut. Keep native windows, file dialogs and platform shortcuts in the host.
+- [ ] **Workspace.** Build reusable Rune Kit docking, tabs, menus and split panes in `suite-workspace`. Compose them in `suite-editor` and host the shell in `suite-editor/apps/desktop/`. Let people [pull a panel out by its tab bar](docs/interface-style.md#panels-and-windows) and dock it again. Check resizing, focus and layout restoration. The [first Cadence Cut window](docs/editor-window.md) does this on macOS with a sample cut. Keep native windows, file dialogs and platform shortcuts in the host.
 - [ ] **Project panel.** Use trees and tables in `suite-editor` to browse, search and rename in-memory items by identity. Verify browsing never claims a bin.
 - [ ] **Thumbnails and filmstrips.** Exercise [virtualized bins, hover scrubbing and timeline zoom](HANDOFF.MD#thumbnails-and-filmstrips-in-rune) with fictional previews on native and WASM. Deliver images out of order while scrolling and changing revisions. Check stable selection, focus and layout. Sketch **Settings → Media Cache** without requiring a decoder or disk cache.
 - [ ] **Monitors and transport.** Introduce `suite-viewer` for source, record and comparison views. Start with sample frames. Connect the monitors to shared `suite-playback` for scheduling and cached frames when the media path is ready.
@@ -239,7 +258,7 @@ Expand camera support after the first offline edit. Shared editorial can proceed
 Plan the [application boundaries](docs/architecture-review.md#standalone-effects-application) now. The editor’s first release and browser work can proceed independently. If the suite adds a VFX application, use this sequence.
 
 1. **Assess the port.** Pin an EffectsCraft revision, review reuse terms and trace a masked composite from source to output. Identify reusable operations, dependencies and any temporary adapter.
-2. **Port one shot.** Build the standalone `apps/vfx/` host around the ported authoring logic, shared Rune UI, FFmpeg and camera RAW providers. Publish a versioned render while the processing paths still differ.
+2. **Port one shot.** Build `suite-vfx/apps/desktop/` around the ported authoring logic and its own pin of `suite-libs` for Rune controls, FFmpeg and camera RAW providers. Publish a versioned render while the processing paths still differ.
 3. **Converge on shared rendering.** Move operations onto Cadence’s CPU and GPU backends one at a time. Compare with the reference before enabling live results. Remove temporary dependencies as coverage allows.
 
 **Project naming check.** Repeat the [Cut naming checks](docs/project-format.md#naming-and-opening-projects) in Cadence FX with `Shot 042.cadfx`, the default folder `Shot 042_cadfx/` and the unsuffixed folder `Shot 042/`. Verify that both folder names open under either preference and that an ordinary folder ending in `_cadfx` is rejected.
@@ -314,4 +333,4 @@ Repeat the [media cache trials](#shared-media-cache) with mapped proxy frames. E
 
 Keep FFmpeg and camera SDKs replaceable behind provider interfaces. Consider replacing an individual stage only when measured performance, fidelity, platform coverage or maintenance justifies it. Require reference comparisons and a plan for reopening older projects before switching defaults.
 
-Keep the format independent of the editor, implementation language and media libraries. The physical encoding, interchange priorities and need for a coordinator remain open. Decide on a separate library repository when a second application needs independent releases.
+Keep the format independent of the editor, implementation language and media libraries. The physical encoding, interchange priorities and need for a coordinator remain open. Decide whether to introduce a package registry after testing pinned Git revisions across applications.
