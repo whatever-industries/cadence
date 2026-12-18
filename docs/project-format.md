@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Roadmap](../ROADMAP.md) · [Worked example](twelve-frame-change.md)
 
-**Working draft · 17 December 2026.** This document proposes behavior that an editor and an independent tool should agree on. It leaves the byte layout, file extension, locking mechanism and implementation language open.
+**Working draft · 18 December 2026.** This document proposes how Cadence and independent tools should interpret the same project. The [project names](#naming-and-opening-projects) are tentative. The byte layout, locking mechanism and implementation language remain open.
 
 The [architecture review](architecture-review.md) explains the professional workflows behind these proposals. The [production exercises](production-exercises.md) describe ways to disprove them. [Five departments working on one timeline](#five-departments-on-one-timeline) is a design goal. The precise write boundaries and choice of storage authority still need validation.
 
@@ -39,6 +39,21 @@ Both modes should support incremental saves, independent bin histories, selectiv
 
 **Editor experience.** Show the same Project panel in both modes. Bins are familiar folders with mixed contents. Opening a tab, searching or previewing takes no write claim. Closing a tab neither saves nor discards edits. Show ownership, pending updates and offline status only where they affect a decision.
 
+**Relationship to the [source tree](architecture-review.md#repository-layout).** Under `crates/core/`, the proposed `project/` library describes the records, `time/` supplies exact coordinates and `storage/` handles both storage modes. The [workspace naming convention](architecture-review.md#workspace-naming) maps `project/` to the package `cadence-project` and the Rust import `cadence_project`. These names and paths have no meaning in a saved project. A monitor can switch from a proxy to an original through shared playback without changing the saved placement. Decoder handles, frame caches and panel layout stay local.
+
+### Naming and opening projects
+
+New Project previews the resulting name before creation. Cadence Cut and Cadence FX follow the same convention.
+
+| Application | Single file | Modular folder by default | Folder with suffix disabled |
+| --- | --- | --- | --- |
+| Cadence Cut | `Reel 03.cadcut` | `Reel 03_cadcut/` | `Reel 03/` |
+| Cadence FX | `Shot 042.cadfx` | `Shot 042_cadfx/` | `Shot 042/` |
+
+Both applications enable the folder suffix by default in Settings. Cut shows **Append `_cadcut` to new project folders**. FX shows **Append `_cadfx` to new project folders**. Skip the suffix if the operator already typed it. Changing this preference leaves existing folders and single-file extensions alone. The suffix has no effect on project identity, storage rules or who can write.
+
+In Open Project, select the document or navigate to and select the project folder itself. Both applications recognize valid project folders by their contents, including unsuffixed or renamed folders, regardless of the current preference. An ordinary folder ending in `_cadcut` or `_cadfx` remains an ordinary folder. If recognizable metadata is incomplete or unsupported, explain the problem and offer recovery where possible. Never initialize a folder during Open.
+
 ## What the project remembers
 
 | Record | Responsibility |
@@ -64,6 +79,23 @@ Distinguish a source asset, a production shot, a placement of that shot in a seq
 
 Department tools can keep their own working documents. Cadence should be able to reference a rendered result and describe its inputs without understanding every operation in the originating application. Identify separately what can be played, edited and regenerated.
 
+### Preferences, jobs and derived results
+
+Use the same rules in both storage modes and with [optional suite services](architecture-review.md#when-to-add-shared-libraries-and-services).
+
+| Information | Where it belongs |
+| --- | --- |
+| User and device preferences | Keep layouts, shortcuts, device choices and local paths with the user or host. When a default determines a project value such as a sequence rate, save the resolved value. Changing the default leaves existing sequences alone. |
+| Interface language | Keep the [display language](architecture-review.md#suite-wide-localization), message catalogs and personal dictionary outside both storage modes. Switching languages takes no write claim and creates no project revision. |
+| Content language | Preserve source language observations separately from the operator’s transcription choice. Keep the language tag and purpose with each caption track and the selected language with an accepted transcript. Allow unknown language. Use the text’s language for spelling suggestions. An accepted correction edits that record. A translated caption track has its own identity and history. |
+| Rebuildable data | Catalog indexes, waveform peaks and scope measurements can be regenerated from identified inputs and settings. Rebuilding them never changes a relink, bin membership or accepted edit. |
+| Background work | Keep queue position, progress and worker assignments outside editorial history. Identify each job’s source revisions, ranges and intended output. Check those inputs before attaching a result. Late output can remain associated with the earlier revision for comparison. |
+| Accepted analysis or generated content | Preserve the selected transcript, markers, track or matte with exact source coordinates, corrections and input identities. Retain the model or plug-in version and relevant settings when needed for regeneration. A new analysis run cannot replace accepted work silently. |
+
+**Paper check.** In the [documentary relink](production-exercises.md#1-a-documentary-relink), an assistant starts transcription on roll 17, channel 3. The editor switches picture angles while the job runs. The transcript can still match the unchanged sound. If the editor instead selects roll 18, present the result against roll 17 and require an explicit decision before using it elsewhere. A second operator can read an accepted transcript without the inference runtime.
+
+**Paper check across languages.** A reviewer using a French interface reopens [Review B](twelve-frame-change.md#assemble-the-next-review). It still resolves to picture 21, English captions 4 and the same movie approved for timing. A captioner working in an English interface can save a separate French track without changing that review. An operator missing the French dictionary can still read the saved cues and their timing.
+
 ### Media and time
 
 Keep original media, proxies and generated previews distinct. Record the relationship to the original streams, including any offset or rate conversion. Media may live outside the project. Resolve locations through portable roots and local mappings. When candidates are ambiguous, ask the operator. Never silently bind a clip to the first matching basename.
@@ -75,6 +107,64 @@ Use exact rates and time coordinates. Specify ranges with an inclusive start and
 Record whether an event follows the source, a particular placement or the sequence clock. Retain sound roll, channel identity, sync relationships and sample offsets separately from picture angle selection. A change list must flag an ambiguous match when a source is repeated, split or removed. Preserve the original mix until the operator accepts the proposed changes.
 
 Track selected ranges, available media and extra coverage needed for transitions or temporal effects. Validate coverage after retiming. Allow an incomplete draft with a visible warning. Block a complete delivery claim when required frames or samples are unavailable.
+
+### Camera RAW and proxies
+
+Both storage modes must let a reader inspect a cut without installing a camera decoder. Keep three kinds of information distinct.
+
+| Record | What survives a handoff |
+| --- | --- |
+| Source observations | Original asset and stream identities, camera metadata, recorded settings and the identity and digest of any observed sidecar. |
+| Development revision | The selected interpretation, including any exposure, white balance, tint, demosaic, gamut and transfer settings. Resolve camera defaults and retain the exact sidecar contents or a verified reference when they affect the result. |
+| Derived representation | The source and development revisions used, producing tool and version, frame and sample mapping, coverage, output identity and which transforms or looks are already baked in. |
+
+A newer sidecar or decoder can prompt a comparison. Adopting a different interpretation creates a new revision. Pin the selected settings, decoder identity and version, and any reference output used for approval. Installed components and their local paths belong to the workstation.
+
+**Paper exercise.** An assistant makes a proxy of camera A in the [documentary](production-exercises.md#1-a-documentary-relink). The editor trims it on a laptop without the RAW decoder. At conform, the colorist discovers a newer sidecar. Keep the cut, microphone selection and original interpretation intact. Show the changed settings before accepting them and avoid applying the proxy’s baked look twice. A second operator should be able to play a retained review and identify any missing inputs that prevent a fresh render. Block an original-quality delivery if only the proxy is available.
+
+### Effects and render dependencies
+
+**Proposal for both storage modes.** Save the operations and inputs needed to explain a result. Rebuild the [execution plan](architecture-review.md#shared-gpu-effects-pipeline) locally. Keep GPU handles, device queues, buffer pools and transient caches out of the project. A change of workstation must leave the cut and its selected results intact.
+
+| Record | Information a second operator needs |
+| --- | --- |
+| Effect or grade | Stable operation identity and version, input revisions, evaluation order, parameters and keyframes with units and time basis. Identify working spaces, alpha interpretation, precision requirements, LUT contents and transforms already applied. |
+| Shared matte or track | Published revision, source and range, coordinate space, resolution, crop and timing map. Keep changes such as a colorist’s extra feathering local to the consuming operation unless explicitly published for reuse. |
+| Composite | Selected placement or shared shot, plate versions, frame mapping, handles, channel and alpha interpretation, color space and verified render identity. Preserve a reference to the editable scene and required dependencies when available. |
+| Render or delivery | Pin the actual input revisions, relevant decoder and processing versions, output transform, target and resulting artifact. Identify any processor-specific settings needed to reproduce the appearance. |
+
+**While a standalone VFX port is in progress**, accept a verified render for a specific use even if Cadence cannot open the source scene. Publish a replacement only after verifying its declared coverage and integrity. An interrupted render leaves the previous selection intact. A reviewer can play a retained movie while the system reports missing inputs for editing or regeneration.
+
+**Changing providers.** A replacement decoder or effect implementation may be tested against retained references. Keep the previous dependency list and approved artifact. If a new processor changes the interpretation or appearance, offer the result as a new revision for explicit acceptance. Never silently relabel an approximation as the approved render. Exercise the [archive with a baked display transform](production-exercises.md#5-an-archive-that-passes-every-checksum).
+
+**Paper exercise.** In [shot B](twelve-frame-change.md#what-each-department-sees), grade 5 was created against composite 3. Publishing composite 4 leaves that pairing available. The colorist checks the replacement and publishes grade 6 against composite 4. [Review A and Review B](twelve-frame-change.md#assemble-the-next-review) still resolve to grade 4 with composite 3 and grade 6 with composite 4 respectively. In the [shared matte variation](architecture-review.md#what-color-and-vfx-share), a new matte version must also leave the prior input choices recoverable.
+
+### Cadence Link references
+
+**Proposal.** A Cut placement can refer to a particular output of an FX composition in either storage mode. Choose an FX document or its project folder, then choose the composition. Several placements can share that source while using different revisions, ranges and grades. Moving or renaming a folder does not change a link. Use the [shared resolver](architecture-review.md#cadence-link) to verify identities at a new location. Ask the operator when candidates disagree.
+
+| Record | What must survive reopening |
+| --- | --- |
+| Link target | Stable FX project, composition and output identities. A portable location is a search hint. Preserve the original Cut placements and mappings for a reversible replacement. |
+| Placement | Source and sequence ranges, exact rates, retime map, handles, dimensions, pixel aspect, chosen channels, audio sample offsets, alpha and color interpretation. Preserve separate production sound unless explicitly included. |
+| Revision selection | Accepted revision for this use, working update policy and the exact resolved dependencies for each saved state. Distinguish available updates from accepted changes. |
+| Representation | Identify the render, proxy or cache inputs, coverage, time mapping, quality and baked transforms. A cache is disposable. Retain verified artifacts needed by a handoff independently of cache eviction. |
+
+**Update policy** answers which content to show. Default to **Pinned** for a new link. **Latest published** follows complete results released for the chosen purpose. **Latest saved** follows complete, readable working revisions. **Live** previews an explicitly connected session, including unsaved work when the session permits it. Following updates affects the working view. Record the exact revision on save and show any newer candidate on reopen. Require explicit acceptance to change the retained editorial selection. A disconnected live preview never becomes a saved input by accident.
+
+**Playback mode** answers how to obtain frames for that content. **Live evaluation** renders supported operations on demand, **Cached** reuses matching computed frames, and **Rendered** uses a verified intermediate. **Auto** may choose among equivalent representations of the same revision. Label lower-quality previews and stale alternatives. If a requested revision cannot be evaluated, offer the retained version by name. Block a full-quality export when required inputs are missing.
+
+Resolve nested links once per export, publication or review snapshot. Freeze all transitive revisions and the actual evidence reviewed. Require a retained version of any unsaved input before proceeding. Detect direct and indirect cycles, including an FX input referring back to its consuming Cut sequence. Show the chain and refuse the new edge. Collect external dependencies or list what still needs to be supplied when archiving a single file or folder.
+
+**Paper check.** Use [shot B](twelve-frame-change.md#editorial-shortens-the-street-shot). At picture 21, sequence frame 84 maps to source 500. Give the trailer a second use pinned to composite 3. Preview composite 4 in the feature, then interrupt the connection. Restore the accepted version, inspect 4 again and accept it for the feature alone. Check the grade against its new input. A second operator must recover Review A on composite 3 and Review B on composite 4, with the trailer unchanged. Undo in Cut must not undo the artist’s work in FX.
+
+### Proxy edits and review evidence
+
+An asset can have camera originals, local proxies and browser proxies. Each representation needs its own identity, coverage and mapping to source frames and audio samples. Store edit decisions against the source and placement, preserving the chosen channels and sync offsets. Keep browser timestamps, download locations and cache entries out of editorial identity. If a guide mix or a missing frame map hides information an edit needs, flag the limitation and block that edit.
+
+A published review movie represents a particular snapshot. Pin its identity, integrity evidence, time mapping and viewing target. Anchor comments and annotations to the reviewed version and frame or range. A comparison may suggest where a note belongs in a later cut. Preserve the original note if the shot was split, repeated or removed.
+
+**Paper exercise.** A browser editor trims the street shot using a proxy. A desktop operator reopens picture 21 from the originals and checks that frame 84 selects shot B, source frame 500. After the departments assemble [Review B](twelve-frame-change.md#assemble-the-next-review), the director approves timing against its published movie. Picture 22 arrives. A second operator must still be able to identify the reviewer, scope, movie and exact Review B inputs. Neither picture 22 nor a replacement movie inherits that approval.
 
 ### Dependencies and extensions
 
@@ -143,6 +233,16 @@ A bin’s history should still answer “what was in here?” A checkpoint captu
 
 Undo and redo belong to the editor’s working session. Undoing a published edit creates a new local change. It must never rewind another person’s published history. Reversing an edit back to the saved state should clear its dirty indicator without requiring a write.
 
+### Automated changes
+
+**Proposed rule for both storage modes.** A [recipe, CLI or MCP request](automation.md) uses the same write authority as an interactive edit. Browsing a snapshot and previewing changes acquire no write ownership. An automation client must identify the target project, records, base revisions and exact ranges. For a live session, identify which working state the preview used. A changed selection must never retarget an accepted preview.
+
+At execution, recheck access and relevant inputs. If the target or a bin it depends on has changed since preview, including through recovery, show the difference and require a new decision. Unrelated work may continue. Validate ownership and dependencies again at commit. A linked move either commits picture and audio edit together or leaves both unchanged. Undo belongs to the requesting session and preserves another operator’s mix.
+
+Give each save an operation identity distinct from the recipe run. After a lost reply, look up the original outcome before retrying. Reject reuse of an identity with different inputs. If the outcome remains unknown, retain the draft and pause dependent steps. A run log alone cannot establish that a revision was saved.
+
+Preserve the actual resulting records and exact inputs needed to reconstruct a published result. A recipe name or prompt alone cannot reproduce a decision. Keep [saving, publishing, accepting and approving](#four-different-decisions) independently authorized. Running a recipe cannot transfer a prior approval to a newer cut.
+
 ## Physical storage candidates
 
 **Single file.** Explore a versioned container with immutable record pages, a compact index and recoverable commit records. A trim should reuse unchanged pages. An interrupted update must leave a discoverable complete revision. Measure retained history, fragmentation and the cost of compaction. Compaction must preserve pinned versions and verify its replacement before retiring the original. After clean close, reopening the committed project must require no temporary companion files. Offer a consistent export for copying during active edits.
@@ -162,6 +262,7 @@ Distinguish a checkpoint of the production as it stood from a deliberately assem
 - Give each commit a stable operation identity bound to the submitted content. A lost acknowledgement may mean the save succeeded. A retry must find the original outcome even if a newer revision exists, or leave the outcome explicitly uncertain. Reject reuse of the identity for different content.
 - Keep live updates separate from accepted handoffs. Present the affected ranges and dependencies so an operator can decide when to adopt an update.
 - Test the actual storage backend. If it cannot safely exclude stale writers or commit complete revisions, restrict shared writing. A dedicated coordination service remains an option to evaluate. No cloud account should be required for local editing.
+- A job completing on another machine supplies a candidate result. Attaching it to a cut uses the same authority and revision checks as a local edit. After cancellation or a lost reply, distinguish completed output from a committed change. Resolve the original operation before retrying. An interrupted render cannot displace the last accepted version.
 
 ## Recovery, copies and conversion
 
@@ -188,5 +289,6 @@ For each delivery, record the selected picture, sound, text, target, color pipel
 5. How should schema versions, required capabilities and optional extensions be negotiated?
 6. Which operations need new identities, and how can two writable copies avoid diverging under one identity?
 7. When would sound teams need smaller write boundaries than one mix and one audio edit per sequence? Test shared buses, stems and multiple dialogue editors before adding finer locks.
+8. Which RAW settings can be expressed across decoders, and which require a particular processor or a retained render? What evidence would justify accepting a substitute?
 
 Use the [worked handoff](twelve-frame-change.md) to challenge these rules before choosing an encoding or storage engine.

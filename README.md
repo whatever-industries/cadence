@@ -1,12 +1,12 @@
 # Cadence
 
-**A proposed nonlinear editor for picture, sound, color, visual effects and captions.**
+**Cadence is a proposed post-production suite.** Its first application would be a nonlinear video editor for picture, sound, color, visual effects and captions. The working names are **Cadence Cut** for the editor and **Cadence FX** for a possible standalone effects application.
 
 Imagine cutting a scene while the sound editor mixes yesterday’s version. You shorten a shot by twelve frames. The mixer can see what changed, audition the new timing and keep working against the old cut until the new mix is ready. Yesterday’s approval still points to exactly what went to review. If an input goes missing, the project tells you which one.
 
 That’s the problem Cadence starts with. How do we let people work independently and still know exactly which pieces belong together?
 
-> **Design phase.** This repository contains a roadmap and working proposals. There is no application to install, no finalized file format and no release schedule. Cadence is a working name.
+> **Design phase.** This repository contains a roadmap and working proposals. There is no application to install, no finalized file format and no release schedule.
 
 ## One production, two ways to store it
 
@@ -14,6 +14,8 @@ That’s the problem Cadence starts with. How do we let people work independentl
 | --- | --- | --- |
 | Best fit | One editor, a portable handoff, an archive | A team sharing work across departments |
 | What you manage | One project document | A project directory with independently saved parts |
+| [Cadence Cut](docs/project-format.md#naming-and-opening-projects) | `Reel 03.cadcut` | `Reel 03_cadcut/` by default, or `Reel 03/` |
+| [Cadence FX](docs/project-format.md#naming-and-opening-projects) | `Shot 042.cadfx` | `Shot 042_cadfx/` by default, or `Shot 042/` |
 | Save behavior | Commit changed records together inside the document | Save independent revisions, coordinating changes that cross boundaries |
 | Collaboration goal | One writer at a time | Five departments working simultaneously on the same timeline |
 

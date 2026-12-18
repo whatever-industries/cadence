@@ -6,7 +6,7 @@
 
 Work from the Cadence repository root. Verify the checkout and remote before making changes. Cadence is independent of neighboring projects. Keep their review queues, scheduled tasks, contribution rules and private notes out of this repository.
 
-Start with the [overview](README.md) and [roadmap](ROADMAP.md). Identify the question under discussion and the smallest useful result. Leave unrelated stages alone. Cadence is a working name and the roadmap carries no delivery dates.
+Start with the [overview](README.md) and [roadmap](ROADMAP.md). Identify the question under discussion and the smallest useful result. Leave unrelated stages alone. Cadence is the suite name. Cadence Cut and Cadence FX are tentative application names. The roadmap carries no delivery dates.
 
 ## Evaluate design changes
 
