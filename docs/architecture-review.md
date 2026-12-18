@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Roadmap](../ROADMAP.md) · [Format proposal](project-format.md) · [Production exercises](production-exercises.md)
 
-**Research pass 1 · 17 December 2026** · Reviewed the [initial design](https://github.com/whatever-industries/cadence/blob/e98bb9ea28628e3f0bd4f9adf9ba3b73138d26e0/docs/project-format.md).
+**Research pass 1 · 17 December 2026** · Reviewed the initial `docs/project-format.md` at commit `e98bb9ea28628e3f0bd4f9adf9ba3b73138d26e0`.
 
 **Research pass 2 · 18 December 2026** · [Shared libraries](#shared-libraries) · [Craft Libs candidates](#what-to-reuse-from-craft-libs) · [CPU/GPU rendering](#shared-cpugpu-media-and-rendering) · [FFmpeg](#ffmpeg-and-playback) · [Camera RAW](#camera-raw-support) · [Design system](#shared-design-system) · [Desktop interface](#desktop-interface) · [Browser](#cadence-in-the-browser)
 
@@ -109,7 +109,7 @@ Each eventual test needs a sender version, adapter version, receiver version, se
 This is the proposed destination. Start with the [Rune workspace](#first-rune-workspace) and add each library when a workflow needs it. A small feature can stay a module until another client needs it or a separate crate would isolate a dependency, such as a native SDK.
 
 ```text
-Cadence/
+./
 ├── Cargo.toml
 ├── Cargo.lock
 ├── README.md
@@ -142,10 +142,11 @@ Cadence/
 │   │   └── collaboration/        Claims and synchronization rules
 │   ├── media/
 │   │   ├── core/
-│   │   ├── frame/
+│   │   ├── frame/                Portable CPU and GPU frame descriptions
 │   │   ├── playback/
+│   │   ├── preview/              Interactive priorities and quality policy
 │   │   ├── proxy/
-│   │   ├── cache/                Shared cadence-cache library
+│   │   ├── cache/                Shared suite-cache library
 │   │   │   └── src/
 │   │   │       ├── thumbnails/   Source previews and poster frames
 │   │   │       ├── filmstrips/   Sampled frame references by range and zoom
@@ -156,11 +157,19 @@ Cadence/
 │   │   │       └── eviction/     Budgets and cleanup
 │   │   ├── catalog/              Media index and relink candidates
 │   │   └── analysis/             Audio waveforms and scene detection
+│   ├── gpu/                      Shared GPU infrastructure
+│   │   ├── device/               Adapter identity and compatibility
+│   │   ├── memory/               Reservations, budgets and pressure
+│   │   ├── surfaces/             Image planes, import and export
+│   │   ├── conversion/           Pixel packing and YUV/RGB kernels
+│   │   ├── synchronization/      Completion signals and safe reuse
+│   │   ├── diagnostics/          Transfers, waits and fallback reasons
+│   │   └── ipc/                  Optional same-machine process sharing
 │   ├── rendering/
 │   │   ├── core/
 │   │   ├── graph/                Ordered image operations and dependencies
 │   │   ├── cpu/
-│   │   ├── gpu/
+│   │   ├── gpu/                  Execute the graph with GPU shaders
 │   │   ├── color/
 │   │   ├── effects/
 │   │   ├── scopes/               Video signal measurements
@@ -187,7 +196,7 @@ Cadence/
 │   │   ├── otio/
 │   │   ├── xml/                  FCPXML and later XML adapters
 │   │   └── captions/
-│   ├── ai/                       Optional cadence-ai modules
+│   ├── ai/                       Optional suite-ai modules
 │   │   └── src/
 │   │       ├── models/           Model selection and runtime compatibility
 │   │       ├── transcription/    Speech recognition
@@ -198,6 +207,7 @@ Cadence/
 │   │   ├── recipes/              Workflow validation and execution
 │   │   └── scripting/            Optional later integration
 │   └── providers/
+│       ├── hardware/             Native video codec adapters
 │       ├── ffmpeg/
 │       ├── webcodecs/
 │       ├── raw/
@@ -217,7 +227,7 @@ Cadence/
 │   ├── manifests/                Component descriptions and trusted sources
 │   ├── locales/                  Translator glossary and message catalogs
 │   │   ├── glossary.md
-│   │   └── <locale>/             common.ftl, cut.ftl, fx.ftl, review.ftl
+│   │   └── <locale>/             common.ftl, editor.ftl, compositor.ftl, review.ftl
 │   └── language-data/
 │       └── <locale>/             Optional dictionaries and their notices
 ├── recipes/                      Bundled workflow definitions
@@ -245,38 +255,46 @@ Cadence/
 
 ### Workspace naming
 
-Use short, lowercase directory names. Give Cargo packages the `cadence-` prefix and use underscores in Rust library imports. For most libraries the final directory supplies the rest of the package name. For example, `crates/ui/design/` contains `cadence-design`, imported as `cadence_design`.
+**Target convention.** Name paths by function. Use `suite-` for workspace packages and `suite_` for imports where a shared namespace helps. For example, `crates/ui/design/` would contain `suite-design`, imported as `suite_design`. Use subsystem qualifiers to distinguish device services such as `suite-gpu-device` from the rendering backend `suite-render-gpu`.
+
+**GitHub and distribution.** Use relative links within this repository and role-based filenames, branch names and release paths, for example `docs/editor-window.md`, `codex/gpu-preview` and `editor/<version>/<platform>/`. Prefer neutral repository slugs for new projects. Keep the current remote unchanged. Resolve download locations from release metadata. Treat package publication names, application IDs, storage keys and file associations as durable identifiers. A display name change should only affect presentation and packaging labels.
+
+**Migration.** The table shows planned names. Existing Rust packages still use `cadence-`. Change manifests, imports, executable references and tooling together in a separately approved step. Inventory installed settings, component stores and external identifiers first. Keep existing identifiers or supply a tested migration. A rebrand alone leaves the [project formats and folder suffixes](project-format.md#naming-and-opening-projects) readable.
 
 The top-level `crates/core/` groups the project and editing libraries. Within media, rendering, audio and automation, `core/` holds the foundational package for that subsystem. The standalone MCP server and its reusable adapter have distinct package names.
 
-| Directory | Cargo package | Rust import |
+| Directory | Planned Cargo package | Rust import |
 | --- | --- | --- |
-| `crates/core/time/` | `cadence-time` | `cadence_time` |
-| `crates/core/i18n/` | `cadence-i18n` | `cadence_i18n` |
-| `crates/core/downloads/` | `cadence-downloads` | `cadence_downloads` |
-| `crates/core/components/` | `cadence-components` | `cadence_components` |
-| `crates/ui/components/` | `cadence-component-ui` | `cadence_component_ui` |
-| `crates/core/links/` | `cadence-links` | `cadence_links` |
-| `crates/rendering/graph/` | `cadence-graph` | `cadence_graph` |
-| `crates/vfx/evaluation/` | `cadence-evaluation` | `cadence_evaluation` |
-| `crates/ui/editor/` | `cadence-editor` | `cadence_editor` |
-| `crates/media/core/` | `cadence-media` | `cadence_media` |
-| `crates/media/playback/` | `cadence-playback` | `cadence_playback` |
-| `crates/media/cache/` | `cadence-cache` | `cadence_cache` |
-| `crates/rendering/core/` | `cadence-render` | `cadence_render` |
-| `crates/rendering/cpu/` | `cadence-render-cpu` | `cadence_render_cpu` |
-| `crates/rendering/gpu/` | `cadence-render-gpu` | `cadence_render_gpu` |
-| `crates/audio/core/` | `cadence-audio` | `cadence_audio` |
-| `crates/automation/core/` | `cadence-automation` | `cadence_automation` |
-| `crates/automation/mcp/` | `cadence-mcp` | `cadence_mcp` |
-| `crates/automation/recipes/` | `cadence-recipes` | `cadence_recipes` |
-| `crates/automation/scripting/` | `cadence-scripting` | `cadence_scripting` |
-| `apps/mcp/` | `cadence-mcp-server` | Standalone executable |
-| `services/collaboration/` | `cadence-collaboration-service` | Optional executable |
-| `services/storage/` | `cadence-storage-service` | Optional executable |
-| `services/render/` | `cadence-render-service` | Optional executable |
+| `crates/core/time/` | `suite-time` | `suite_time` |
+| `crates/core/i18n/` | `suite-i18n` | `suite_i18n` |
+| `crates/core/downloads/` | `suite-downloads` | `suite_downloads` |
+| `crates/core/components/` | `suite-components` | `suite_components` |
+| `crates/ui/components/` | `suite-component-ui` | `suite_component_ui` |
+| `crates/core/links/` | `suite-links` | `suite_links` |
+| `crates/rendering/graph/` | `suite-graph` | `suite_graph` |
+| `crates/vfx/evaluation/` | `suite-evaluation` | `suite_evaluation` |
+| `crates/ui/editor/` | `suite-editor` | `suite_editor` |
+| `crates/media/core/` | `suite-media` | `suite_media` |
+| `crates/media/playback/` | `suite-playback` | `suite_playback` |
+| `crates/media/cache/` | `suite-cache` | `suite_cache` |
+| `crates/media/frame/` | `suite-frame` | `suite_frame` |
+| `crates/media/preview/` | `suite-preview` | `suite_preview` |
+| `crates/gpu/device/` | `suite-gpu-device` | `suite_gpu_device` |
+| `crates/providers/hardware/` | `suite-hardware` | `suite_hardware` |
+| `crates/rendering/core/` | `suite-render` | `suite_render` |
+| `crates/rendering/cpu/` | `suite-render-cpu` | `suite_render_cpu` |
+| `crates/rendering/gpu/` | `suite-render-gpu` | `suite_render_gpu` |
+| `crates/audio/core/` | `suite-audio` | `suite_audio` |
+| `crates/automation/core/` | `suite-automation` | `suite_automation` |
+| `crates/automation/mcp/` | `suite-mcp` | `suite_mcp` |
+| `crates/automation/recipes/` | `suite-recipes` | `suite_recipes` |
+| `crates/automation/scripting/` | `suite-scripting` | `suite_scripting` |
+| `apps/mcp/` | `suite-mcp-server` | Standalone executable |
+| `services/collaboration/` | `suite-collaboration-service` | Optional executable |
+| `services/storage/` | `suite-storage-service` | Optional executable |
+| `services/render/` | `suite-render-service` | Optional executable |
 
-Inside a crate, use descriptive module, type and function names such as `panels`, `TransportBar` and `seek_to_frame`. Reserve the product prefix for cases where it resolves an ambiguity.
+Inside a crate, use descriptive module, type and function names such as `panels`, `TransportBar` and `seek_to_frame`. Keep the suite prefix at package boundaries.
 
 ### Library boundaries
 
@@ -284,6 +302,7 @@ Inside a crate, use descriptive module, type and function names such as `panels`
 | --- | --- | --- |
 | `crates/core/` | Time and project records underpin editing commands, undo rules and review decisions. Storage validates and commits changes against identified revisions in either storage mode. | An inspector opens a saved cut without a UI or media decoder. |
 | `crates/media/` | Map sources and proxies, request frames and sample ranges, cache results and schedule playback against audio. | An ingest tool generates proxies without changing the cut. |
+| `crates/gpu/` | Share [device resources and diagnostics](#gpu-infrastructure) across providers, rendering and presentation. | A decoder and a compositor can check whether they can share a surface before either reserves memory. |
 | `crates/rendering/` | Describe the render once. CPU and GPU backends execute [shared effects, color transforms and compositing](#shared-gpu-effects-pipeline). | A render worker resolves a pinned snapshot and reports missing inputs. |
 | `crates/vfx/` | Own editable compositions and isolate any dependencies retained during the [EffectsCraft port](#standalone-effects-application). | A VFX artist prepares a replacement while the editor plays the accepted render. |
 | `crates/audio/` | Process samples, route buses and mix sound. The project retains separate audio-edit and mix revisions. | A mixer rides a fader without moving a clip. |
@@ -295,13 +314,13 @@ Inside a crate, use descriptive module, type and function names such as `panels`
 
 Keep dependencies one-way. The project libraries must work without a UI, FFmpeg or camera SDK. A client that understands only the mix must preserve other records and [refuse unsafe edits](project-format.md#dependencies-and-extensions). Browsing takes no ownership. A linked ripple requires one commit covering picture and audio edit, even if a different application initiated it.
 
-**Shared playback.** Both hosts use `cadence-playback` to schedule frames against the audio clock and discard late results after a seek. It uses `cadence-media` to map a request to the original or a proxy and `cadence-cache` to reuse frames for the selected revisions. The host connects a suitable decoder to the media interface and supplies device output. A Rune monitor can request the same frame on both hosts without pulling native SDKs into WASM.
+**Shared playback.** Both hosts use `suite-playback` to schedule frames against the audio clock and discard late results after a seek. It uses `suite-media` to map a request to the original or a proxy and `suite-cache` to reuse frames for the selected revisions. The host connects a suitable decoder to the media interface and supplies device output. A Rune monitor can request the same frame on both hosts without pulling native SDKs into WASM.
 
 Keep Rune dependencies within the UI crates and graphical hosts. A headless export can use the same source mapping and rendering libraries while requesting every frame independently of the playback clock.
 
 ### Shared media cache
 
-**Proposed ownership.** Use one Rust library, `cadence-cache`, for bins, timelines, monitors and render workers. The [folders under cache](#repository-layout) are modules within that library. `cadence-media` maps requests to sources and proxies, media analysis computes waveform peaks and the render graph supplies processed images. Rune describes [what is visible](../HANDOFF.MD#thumbnails-and-filmstrips-in-rune) and displays results asynchronously.
+**Proposed ownership.** Use one Rust library, `suite-cache`, for bins, timelines, monitors and render workers. The [folders under cache](#repository-layout) are modules within that library. `suite-media` maps requests to sources and proxies, media analysis computes waveform peaks and the render graph supplies processed images. Rune describes [what is visible](../HANDOFF.MD#thumbnails-and-filmstrips-in-rune) and displays results asynchronously.
 
 | Tier | What to keep and release |
 | --- | --- |
@@ -328,8 +347,8 @@ These are proposed locations. Keep a feature with its first consumer until a sec
 | Location | First use and reason to separate it |
 | --- | --- |
 | `crates/core/settings/` | Share user preferences and defaults when the gallery and editor need the same controls. Hosts store local choices. Resolve any setting that affects a saved result into an explicit project value. |
-| `crates/core/keymap/` | Start with the editor’s shortcut bindings. Extract `cadence-keymap` when a second surface needs the same profiles, scope rules and conflict checks. Keep Rune events, platform reservations and text input in the host. |
-| `crates/core/proof/` | Evaluate `cadence-proof` when caption or transcript editors need spelling suggestions. Use the [language of the text](#suite-wide-localization) and allow editing with no dictionary installed. |
+| `crates/core/keymap/` | Start with the editor’s shortcut bindings. Extract `suite-keymap` when a second surface needs the same profiles, scope rules and conflict checks. Keep Rune events, platform reservations and text input in the host. |
+| `crates/core/proof/` | Evaluate `suite-proof` when caption or transcript editors need spelling suggestions. Use the [language of the text](#suite-wide-localization) and allow editing with no dictionary installed. |
 | `crates/core/jobs/` | Share queueing, progress, cancellation and retry across transfers, indexing and proxy generation. Give each job an identity and pinned inputs. Playback keeps its own deadline-sensitive scheduler. |
 | `crates/core/components/` and `crates/core/downloads/` | Introduce the [Cadence Component Manager](#cadence-component-manager) with the first optional speech model. Start with fictional states in the Rune gallery. |
 | `crates/core/plugins/` | When a third-party effect needs discovery, describe its identity, version, capabilities and availability. Keep native loading and process isolation in the host. Test missing and incompatible versions before selecting a plug-in format. |
@@ -340,7 +359,7 @@ These are proposed locations. Keep a feature with its first consumer until a sec
 | `crates/rendering/tracking/` | Share motion estimation and evaluation when color and VFX both use a track. Preserve source range, coordinate mapping and confidence where available. Each department owns its corrections and chosen revision. |
 | `crates/interchange/xml/` | Start with the [FCPXML multicam exercise](#6-what-can-interchange-actually-promise). Give each dialect and version its own mapping and loss report. Share parsing utilities only where the rules agree. |
 | `crates/providers/arri/` and `crates/providers/sony/` | Follow the [camera trials](#camera-raw-support) independently. Keep command-line conversion, interactive SDK access and distribution rights separate. Retain the proxy path when a provider is missing. |
-| `crates/ai/` | Start `cadence-ai` with [optional transcription](#local-transcription-and-word-alignment). Media analysis supplies inputs, jobs track progress and the host supplies the runtime. Keep ordinary editing and deterministic recipes usable without a model. |
+| `crates/ai/` | Start `suite-ai` with [optional transcription](#local-transcription-and-word-alignment). Media analysis supplies inputs, jobs track progress and the host supplies the runtime. Keep ordinary editing and deterministic recipes usable without a model. |
 | `services/` | Deploy collaboration, storage or render workers independently when a second machine needs them. Keep the local editor and CLI usable offline. |
 
 **Service boundaries.** A collaboration service can coordinate shared sessions. A storage service can expose authorized snapshots and media ranges. For writes, designate one authority that checks ownership and base revisions as part of the commit. A render worker consumes pinned inputs and returns a verifiable artifact. It cannot change the selected cut or approve its own delivery. A disconnected client must [resolve an uncertain save](project-format.md#collaboration-and-interruption) before retrying.
@@ -372,12 +391,12 @@ These are proposed locations. Keep a feature with its first consumer until a sec
 
 ### Suite-wide localization
 
-**Proposed split.** Cut, FX and the browser share a Rust message lookup library, `cadence-i18n`, and translation files called *message catalogs*. Start with the catalogs in this repository so a change to a control and its English messages can be reviewed together. Keep the library usable without Rune, filesystem access or an open project. The host selects a locale and supplies the catalogs for the views it ships.
+**Proposed split.** Cut, FX and the browser share a Rust message lookup library, `suite-i18n`, and translation files called *message catalogs*. Start with the catalogs in this repository so a change to a control and its English messages can be reviewed together. Keep the library usable without Rune, filesystem access or an open project. The host selects a locale and supplies the catalogs for the views it ships.
 
 | Resource | Who uses it |
 | --- | --- |
 | `assets/locales/<locale>/common.ftl` | Shared controls, transport, file operations, errors and accessibility text. A correction to Play reaches every monitor. |
-| `cut.ftl`, `fx.ftl` and `review.ftl` in the same folder | Messages specific to a workflow. Browser editing uses Cut messages. Desktop and browser review share review messages. Add each catalog with its first view. |
+| `editor.ftl`, `compositor.ftl` and `review.ftl` in the same folder | Messages specific to a workflow. Browser editing uses Cut messages. Desktop and browser review share review messages. Add each catalog with its first view. |
 | `assets/locales/glossary.md` | Translator guidance on terms such as bin, trim and handle. Explain the distinction between Save, Publish, Accept and Approve with examples. |
 | `assets/language-data/<locale>/` | Bundled spelling and hyphenation resources and notices where permitted. Use the [Component Manager](#cadence-component-manager) for optional dictionaries and translation packs. Personal additions stay in user settings. |
 
@@ -387,9 +406,9 @@ These are proposed locations. Keep a feature with its first consumer until a sec
 
 **Keep language at the display boundary.** Services return stable result codes and typed values. Translate menu text, palette entries, recipe descriptions and errors where people read them. Keep command IDs, shortcut bindings, MCP fields, recipe arguments and [project content](project-format.md#preferences-jobs-and-derived-results) independent of that choice. Localize ordinary numbers and dates while preserving exact rates, sample positions and timecode notation. Isolate mixed-direction names and paths for display without changing their stored characters.
 
-**Recommendation · 18 December 2026.** Prefer [Mozilla Fluent](https://projectfluent.org/fluent/guide/) and the Rust `fluent-bundle` crate behind `cadence-i18n`. Stable message IDs survive English copy edits. Translators can group a control’s label and help text and choose grammatical variants within a message. Borrow [Craft’s catalog split and checks](#what-to-reuse-from-craft-libs). Craft also supports ID lookup and has [browser-specific handling](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/i18n/README.md) for locale detection and formatting data. Its ready-made formatting and fallback are the main reasons to reconsider it.
+**Recommendation · 18 December 2026.** Prefer [Mozilla Fluent](https://projectfluent.org/fluent/guide/) and the Rust `fluent-bundle` crate behind `suite-i18n`. Stable message IDs survive English copy edits. Translators can group a control’s label and help text and choose grammatical variants within a message. Borrow [Craft’s catalog split and checks](#what-to-reuse-from-craft-libs). Craft also supports ID lookup and has [browser-specific handling](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/i18n/README.md) for locale detection and formatting data. Its ready-made formatting and fallback are the main reasons to reconsider it.
 
-**Rust and WASM.** A [Fluent bundle](https://docs.rs/fluent-bundle/0.16.0/fluent_bundle/bundle/struct.FluentBundle.html#locale-fallback-chain) holds one locale’s messages. Have `cadence-i18n` search successive bundles for missing messages. The browser host supplies language preferences, as illustrated by the [i18n-embed web requester](https://docs.rs/i18n-embed/latest/i18n_embed/). Keep English available offline and load only the selected locale and its fallbacks. Check the same transport, plural counts and mixed-script filenames on Rune desktop and WASM. Measure startup and compressed size and verify number and date formatting separately. Cadence has yet to run this comparison.
+**Rust and WASM.** A [Fluent bundle](https://docs.rs/fluent-bundle/0.16.0/fluent_bundle/bundle/struct.FluentBundle.html#locale-fallback-chain) holds one locale’s messages. Have `suite-i18n` search successive bundles for missing messages. The browser host supplies language preferences, as illustrated by the [i18n-embed web requester](https://docs.rs/i18n-embed/latest/i18n_embed/). Keep English available offline and load only the selected locale and its fallbacks. Check the same transport, plural counts and mixed-script filenames on Rune desktop and WASM. Measure startup and compressed size and verify number and date formatting separately. Cadence has yet to run this comparison.
 
 Keep checks in `tools/locales/` separate from runtime lookup. Report duplicate keys, missing English messages, mismatched arguments and incomplete locale coverage.
 
@@ -419,13 +438,13 @@ The [Rune handoff](../HANDOFF.MD#starter-workspace) covers just the UI effort. T
 
 Within `crates/ui/editor/src/`, keep `lib.rs` and `shell.rs` alongside `commands/`, `shortcuts/`, `state/`, `layouts/`, `dialogs/` and `panels/`. Start the panels with `project/`, `source/`, `record/` and `timeline/`. Add `inspector/`, `effects/`, `mixer/`, `color/`, `captions/` and `export/` when their workflows arrive.
 
-Introduce `cadence-viewer` for reusable monitor presentation and `cadence-timeline` for lanes, rulers and gestures as those views take shape. For example, the timeline view reports a proposed trim. The editor panel supplies the selected placement and revision, and `cadence-editing` decides whether the change is valid. A future sound application can use the same view with its own commands. Shared controls never depend on `cadence-editor`.
+Introduce `suite-viewer` for reusable monitor presentation and `suite-timeline` for lanes, rulers and gestures as those views take shape. For example, the timeline view reports a proposed trim. The editor panel supplies the selected placement and revision, and `suite-editing` decides whether the change is valid. A future sound application can use the same view with its own commands. Shared controls never depend on `suite-editor`.
 
 ## Suite-wide automation
 
 **Proposed direction.** Give every Cadence application access to the same [queries and commands](automation.md). The host selects the capabilities available for the current application, user and project. A future sound editor can expose mix operations while a browser reviewer can inspect a published snapshot. Audio automation curves remain part of the mix.
 
-From the [first Rune panels](../HANDOFF.MD#commands-from-day-one), keep local interactions in the view. Route project actions from menus, shortcuts, the palette and gestures to the shared editing and review libraries. The CLI, [Model Context Protocol (MCP) server](mcp.md) and [recipe runner](recipes.md) reach those same operations through `cadence-automation`. The domain libraries own validation, transactions and undo rules. They can operate without Rune, MCP or an AI model.
+From the [first Rune panels](../HANDOFF.MD#commands-from-day-one), keep local interactions in the view. Route project actions from menus, shortcuts, the palette and gestures to the shared editing and review libraries. The CLI, [Model Context Protocol (MCP) server](mcp.md) and [recipe runner](recipes.md) reach those same operations through `suite-automation`. The domain libraries own validation, transactions and undo rules. They can operate without Rune, MCP or an AI model.
 
 Keep the server and protocol dependencies out of the gallery, browser and project libraries. Begin with read-only inspection after the first offline edit, using the independent reader. The [roadmap](../ROADMAP.md#automation-and-recipes) stages writes, recipes and optional scripting separately.
 
@@ -439,16 +458,16 @@ Start with [the Rust-first component comparison](component-review.md). Keep time
 
 | Candidate | Proposed use and limit | Potential Cadence consumers |
 | --- | --- | --- |
-| [`craft-time`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/time/README.md) and [`craft-timeline`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/timeline/README.md) | Evaluate timecode, rational rates, playback clock, frame cache and snapping. Verify that the [documentary’s five-frame move](production-exercises.md#1-a-documentary-relink) plus offset lands at sample 8,248. Keep the file format independent of the internal tick rate and UI widgets. | `cadence-time`, `cadence-editing`, `cadence-playback` |
-| [`craft-frame`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/frame/Cargo.toml), [`craft-color`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/color/Cargo.toml) and [`craft-color-transform`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/color-transform/Cargo.toml) | Check pixel layouts, range, transfer functions, HDR metadata and LUT handling across decode, display and export. | `cadence-frame`, `cadence-color` |
-| [`craft-captions`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/captions/Cargo.toml), [`craft-aaf`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/aaf/Cargo.toml), [`craft-prproj`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/prproj/Cargo.toml) and [`craft-avid-media-composer`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/avid-media-composer/README.md) | Evaluate captions, AAF and OMF exchange, Premiere project import and read-only Avid bin import. The Avid importer covers master clips and subclips. Verify each route and report omissions before promising fidelity. | `cadence-captions`, `cadence-aaf` and later importers in `crates/interchange/` |
-| [`craft-media-catalog`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-catalog/README.md), [`craft-sniff`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/sniff/Cargo.toml) and [`craft-raw`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/raw/Cargo.toml) | Investigate Broadcast Wave and OP-Atom identification, file detection and DNG parsing. Present ambiguous matches to the operator. | `cadence-catalog`, `cadence-media`, `cadence-raw` |
-| [`craft-audio-dsp`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/audio-dsp/README.md) and [`craft-asr`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/asr/Cargo.toml) | Evaluate metering, pan and individual processors first. Keep routing, automation ownership and mix history in Cadence. Assess Whisper and consent-based downloads separately for [local transcription](#local-transcription-and-word-alignment). | `cadence-dsp` for audio processing, `cadence-ai` for transcription |
-| [`craft-atomic`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/atomic/Cargo.toml) | Assess local replacement and interruption handling. A single-file primitive cannot establish [safe multi-record commits](#7-is-the-storage-design-safe-enough-to-share). | `cadence-storage` |
-| [`craft-i18n`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/i18n/README.md), [`craft-i18n-build`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/i18n-build/README.md) and [Craft catalogs](https://github.com/benandez/craft-i18n/blob/f6bf38b4737a2ad98b571baa2f33fa7904981c2b/README.md) | Borrow the separation of lookup, packaging and shared versus app messages. Reuse cases for script fallback, plurals and bidirectional text. Craft’s TSV files often use English text for lookup and allow app overrides. Cadence needs stable keys and explicit ownership. | `cadence-i18n` and `tools/locales/` |
-| [`craft-proof`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/proof/src/lib.rs) and [language data](https://github.com/benandez/craft-i18n/blob/f6bf38b4737a2ad98b571baa2f33fa7904981c2b/language-data/README.md) | Evaluate the Rust Hunspell reader separately from the word lists. Check coverage and redistribution terms for each language. If the text language is unknown, ask before applying language-specific advice. | Optional `cadence-proof` |
-| [`craft-keymap`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/keymap/src/lib.rs) and its [dependencies](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/keymap/Cargo.toml) | Borrow scope, layout and conflict tests. The crate includes Craft host and UI dependencies even with egui disabled. Assess a small extraction before adopting it wholesale. | Editor shortcuts, later `cadence-keymap` |
-| [`craft-settings`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/settings/README.md) | Borrow migration, backup and damage reporting cases. Separate suite preferences from application layouts so a Cut save cannot overwrite an FX window arrangement. | `cadence-settings` and host storage |
+| [`craft-time`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/time/README.md) and [`craft-timeline`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/timeline/README.md) | Evaluate timecode, rational rates, playback clock, frame cache and snapping. Verify that the [documentary’s five-frame move](production-exercises.md#1-a-documentary-relink) plus offset lands at sample 8,248. Keep the file format independent of the internal tick rate and UI widgets. | `suite-time`, `suite-editing`, `suite-playback` |
+| [`craft-frame`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/frame/Cargo.toml), [`craft-color`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/color/Cargo.toml) and [`craft-color-transform`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/color-transform/Cargo.toml) | Check pixel layouts, range, transfer functions, HDR metadata and LUT handling across decode, display and export. | `suite-frame`, `suite-color` |
+| [`craft-captions`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/captions/Cargo.toml), [`craft-aaf`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/aaf/Cargo.toml), [`craft-prproj`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/prproj/Cargo.toml) and [`craft-avid-media-composer`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/avid-media-composer/README.md) | Evaluate captions, AAF and OMF exchange, Premiere project import and read-only Avid bin import. The Avid importer covers master clips and subclips. Verify each route and report omissions before promising fidelity. | `suite-captions`, `suite-aaf` and later importers in `crates/interchange/` |
+| [`craft-media-catalog`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-catalog/README.md), [`craft-sniff`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/sniff/Cargo.toml) and [`craft-raw`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/raw/Cargo.toml) | Investigate Broadcast Wave and OP-Atom identification, file detection and DNG parsing. Present ambiguous matches to the operator. | `suite-catalog`, `suite-media`, `suite-raw` |
+| [`craft-audio-dsp`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/audio-dsp/README.md) and [`craft-asr`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/asr/Cargo.toml) | Evaluate metering, pan and individual processors first. Keep routing, automation ownership and mix history in Cadence. Assess Whisper and consent-based downloads separately for [local transcription](#local-transcription-and-word-alignment). | `suite-dsp` for audio processing, `suite-ai` for transcription |
+| [`craft-atomic`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/atomic/Cargo.toml) | Assess local replacement and interruption handling. A single-file primitive cannot establish [safe multi-record commits](#7-is-the-storage-design-safe-enough-to-share). | `suite-storage` |
+| [`craft-i18n`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/i18n/README.md), [`craft-i18n-build`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/i18n-build/README.md) and [Craft catalogs](https://github.com/benandez/craft-i18n/blob/f6bf38b4737a2ad98b571baa2f33fa7904981c2b/README.md) | Borrow the separation of lookup, packaging and shared versus app messages. Reuse cases for script fallback, plurals and bidirectional text. Craft’s TSV files often use English text for lookup and allow app overrides. Cadence needs stable keys and explicit ownership. | `suite-i18n` and `tools/locales/` |
+| [`craft-proof`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/proof/src/lib.rs) and [language data](https://github.com/benandez/craft-i18n/blob/f6bf38b4737a2ad98b571baa2f33fa7904981c2b/language-data/README.md) | Evaluate the Rust Hunspell reader separately from the word lists. Check coverage and redistribution terms for each language. If the text language is unknown, ask before applying language-specific advice. | Optional `suite-proof` |
+| [`craft-keymap`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/keymap/src/lib.rs) and its [dependencies](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/keymap/Cargo.toml) | Borrow scope, layout and conflict tests. The crate includes Craft host and UI dependencies even with egui disabled. Assess a small extraction before adopting it wholesale. | Editor shortcuts, later `suite-keymap` |
+| [`craft-settings`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/settings/README.md) | Borrow migration, backup and damage reporting cases. Separate suite preferences from application layouts so a Cut save cannot overwrite an FX window arrangement. | `suite-settings` and host storage |
 | [`craft-media-testkit`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-testkit/src/lib.rs) | Share fixture generation and report unavailable tools separately from passing checks. For Cadence’s FFmpeg path, use independently specified frame numbers, sample impulses and color patches as references. Comparing two FFmpeg outputs alone could hide the same error. | Development only in `tools/media-testkit/` |
 
 **Selection rule.** Prefer a pinned dependency for a self-contained library. Extract a small routine with its tests when the dependency would bring in an unwanted subsystem. Maintain a fork only when substantial local changes justify tracking upstream fixes. Record the source revision, modifications, [notices](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/NOTICE), asset terms, transitive dependencies and test coverage for each choice.
@@ -471,6 +490,27 @@ For example, [`craft-media-source`](https://github.com/storytold/craft-libs/blob
 **Frame lifetime.** Track which device owns a buffer, when writing finishes and when every consumer has released it. A decoder must wait for outstanding GPU reads before recycling that memory. Bound host and device caches separately. Key cached results by the relevant input revisions, time, processing choices and output description. Keep device handles and caches local. Retain render settings and processing dependencies with the [delivery](project-format.md#recovery-copies-and-conversion).
 
 **First comparison.** Use the [picture-only trim](../ROADMAP.md#first-trim-saved-from-rune) to compare the same source frames before display transforms. Require exact source selection and sample positions. Set pixel tolerances by format and transform before comparing images. Record copies, wait times, memory use and missed presentation deadlines. Repeat after a seek and a device failure. Which operations can share a texture safely, and when is a copy cheaper than waiting?
+
+### GPU infrastructure
+
+**Proposed split.** A decoder, renderer and encoder may use different APIs on the same machine. Give each stage a choice of device and an explicit handoff. The [scaffold](#repository-layout) groups reusable device services under `crates/gpu/`. Start related services as modules together. Use the `suite-gpu-` prefix when a service needs its own package. Reserve `suite-render-gpu` for executing the render graph.
+
+| Boundary | Decision and first check |
+| --- | --- |
+| Frame contract · `media/frame/` | Describe exact source time, dimensions, planes and strides, sample type, bit depth, range, chroma siting, primaries, transfer, matrix and alpha mode. Distinguish encoded NV12, P010 and 4:2:2 video from linear RGBA16F or RGBA32F working images. Identify host pixels or an opaque device resource with owner, generation and readiness. Provide a CPU recovery route by transfer or re-decoding the same input. |
+| Codecs · `providers/` | Start with FFmpeg, camera adapters and browser WebCodecs. Use `hardware/` for direct codec access when measurements justify it. Compare VideoToolbox on macOS, Media Foundation on Windows and VA-API on Linux as candidates. Keep native handles and unsafe bindings in their adapters. Test hardware decode with software encode and the reverse. |
+| Interoperability · `gpu/device/`, `surfaces/`, `synchronization/` | Check adapter identity, format support and import permissions at each boundary. Prefer a compatible shared surface, then a device copy, then an explicit CPU path. Require producer completion before reading and release by every consumer before reuse. Reject obsolete generations after a seek, reset or device loss. |
+| Processing · `gpu/conversion/` and `rendering/gpu/` | The color library declares the transform. Conversion kernels unpack planes and implement the requested conversion. The renderer chooses compatible shaders for ordered effects and compositing. Share implementations where timing, color and alpha semantics agree. Each app owns authoring, specialized operations and workflow decisions. |
+
+**One budget per adapter.** Track actual usage and pending reservations across decoder pools, preview textures, effect intermediates, caches and encoder inputs. Account for unified memory once. During editing, protect playback and trim speculative work first. During export, reserve output surfaces and release idle preview resources. The [media cache](#shared-media-cache) evicts its own idle entries within the remaining allowance. Never reclaim a live buffer. If a full-quality job cannot fit, retry an equivalent path or explain the limit.
+
+### Preview scheduling and measurement
+
+**Keep interaction responsive.** `media/playback/` owns the audio clock. `media/preview/` prioritizes visible frames, coalesces scrub requests and drops superseded work. Update the playhead and inspector without waiting for a render. Notify Rune when a matching frame is ready. Let the host request adaptive, responsiveness-first or accuracy-first scheduling. Only **Auto** resolution may lower preview resolution under load. Preserve manual settings, restore paused quality at rest and keep export independent of preview choices.
+
+**Measure from the first frame.** Use `gpu/diagnostics/` to record the selected path and fallback reason per stage. Separate CPU upload and readback bytes, device copies, queue waits, GPU execution time and end-to-end latency. Distinguish unmeasured counters from measured zero. Compare the same frame range before and after a change. Record adapter, driver, build, source format, preview settings and competing workload.
+
+**Proposed benchmark.** Start with 5–10 tracks or layers at 1080p in a release build. Report large timelines and demanding 4K scenes separately. Measure idle redraws, median and 95th-percentile input latency, preview delay, missed deadlines, audio drift, peak memory and export throughput. At 30 fps a frame lasts about 33.3 ms. A linked request can already be late when the reply arrives, even if the final GPU wait is short. Time both and measure presentation separately.
 
 ### Shared GPU effects pipeline
 
@@ -496,7 +536,7 @@ Share the image operations used to create a result. Each department publishes it
 | `crates/rendering/core/` | Resolve an ordered render plan, frame dependencies, time and coordinate mappings, required handles and cache invalidation. | Each department supplies its own versioned inputs and operation order. The plan is derived for a job. |
 | `crates/rendering/color/` | Interpret color spaces and ranges, evaluate transforms and LUTs, and describe the signal measured by scopes. | Color owns shot matching, looks, corrections and grade versions. VFX declares plate and composite input and output spaces. |
 | `crates/rendering/effects/` | Start with resampling, transforms, masks, blur, alpha conversion and blending. Consider shared keying and keyframe interpolation as workflows expand. Consume versioned tracks from `crates/rendering/tracking/` when needed. | Color owns isolation and correction settings. VFX owns layer order, plate replacements, roto work and composite versions. Keep authoring panels and native scenes independent. |
-| `crates/rendering/cpu/` and `gpu/` | Execute the same operation definitions with declared precision and pixel tolerances. | Each backend chooses its own kernels and buffer management. Neither decides which department revision to use. |
+| `crates/rendering/cpu/` and `crates/rendering/gpu/` | Execute the same operation definitions with declared precision and pixel tolerances. | Each backend chooses kernels within the host’s resource budget. Neither decides which department revision to use. |
 
 **Paper exercise.** VFX tracks the doorway in shot B to remove a reflection. A colorist uses the published matte to darken the doorway. Both can reuse the track and mask evaluation. The colorist can feather a local copy without rewriting the VFX source. A revised track or a change in crop prompts comparison against the saved coordinates and frame range. Keep the existing grade on its selected matte until the colorist accepts a replacement. Recompute only dependent results. Check [the separate grade and composite revisions](project-format.md#effects-and-render-dependencies) before introducing a shared tracker or node editor.
 
@@ -506,10 +546,10 @@ Share the image operations used to create a result. Each department publishes it
 
 | Proposed location | Responsibility during the port |
 | --- | --- |
-| `apps/vfx/` · `cadence-vfx` | Assemble the native host with the same FFmpeg and optional RAW providers, playback, project services and automation used by the editor. Advertise only supported VFX operations. |
-| `crates/ui/compositor/` · `cadence-compositor` | Rebuild EffectsCraft interactions in Rune with the shared design system, workspace, widgets, viewer and relevant timeline controls. Keep shot-specific tools here. |
-| `crates/vfx/composition/` · `cadence-composition` | Own portable composition records, editable scene state and shot commands. Keep Rune and the temporary EffectsCraft adapter out of the readable model. Delegate translation into render operations to `cadence-evaluation`. |
-| `crates/vfx/effectscraft/` · `cadence-effectscraft` | If the port needs an interim adapter, isolate remaining upstream processing here. Keep this dependency out of shared rendering, the editor and WASM. Remove it when the last dependent operation has migrated. |
+| `apps/vfx/` · `suite-vfx` | Assemble the native host with the same FFmpeg and optional RAW providers, playback, project services and automation used by the editor. Advertise only supported VFX operations. |
+| `crates/ui/compositor/` · `suite-compositor` | Rebuild EffectsCraft interactions in Rune with the shared design system, workspace, widgets, viewer and relevant timeline controls. Keep shot-specific tools here. |
+| `crates/vfx/composition/` · `suite-composition` | Own portable composition records, editable scene state and shot commands. Keep Rune and the temporary EffectsCraft adapter out of the readable model. Delegate translation into render operations to `suite-evaluation`. |
+| `crates/vfx/effectscraft/` · `suite-effectscraft` | If the port needs an interim adapter, isolate remaining upstream processing here. Keep this dependency out of shared rendering, the editor and WASM. Remove it when the last dependent operation has migrated. |
 
 **Migration sequence.** First inspect a pinned EffectsCraft revision and its dependencies, licensing, scene model and rendering assumptions. Record what can be retained and what needs adapting. Use a cleared plate, a mask and a replacement layer to capture a reference result. No compatibility or performance result is assumed.
 
@@ -526,12 +566,14 @@ Move one operation at a time onto the shared pipeline. Compare timing, edge pixe
 | Proposed Rust library | Responsibility and dependency direction |
 | --- | --- |
 | `crates/core/links/` | Resolve project, composition and output identities to an immutable dependency set. Check cycles, capability requirements and missing targets. An inspector must be able to do this without loading FX or a GPU. |
-| `crates/vfx/evaluation/` | Read a selected `cadence-composition` revision and translate supported operations into `cadence-graph`. Report unsupported nodes or unavailable inputs. Keep legacy evaluation in FX or a worker. |
+| `crates/vfx/evaluation/` | Read a selected `suite-composition` revision and translate supported operations into `suite-graph`. Report unsupported nodes or unavailable inputs. Keep legacy evaluation in FX or a worker. |
 | `crates/rendering/graph/` | Describe operations, typed image inputs, time dependencies and outputs for Cut and FX. The render core schedules CPU or GPU execution. Keep graph definitions independent of either application and device API. |
 
 Start these responsibilities as modules if that keeps the first [rendered link](../ROADMAP.md#cadence-link) smaller. The editor needs only the link resolver and a media reader to use a published render. Once native evaluation works, Cut can render a supported composition with FX closed. Use the same evaluator in FX, Cut and headless exports. Keep native authoring and the interim port adapter out of the browser.
 
 **Live session.** Start with evaluation inside Cut. An explicitly connected FX session sends revision or preview identifiers, affected ranges and access to immutable inputs. A notification alone cannot supply an unsaved scene. Reject out-of-order results and request a fresh snapshot after a missed update. Tag previews by session and generation. On disconnect, label the preview stale and offer the last retained revision. Never use an uncommitted preview for delivery.
+
+**Optional local GPU sharing.** Evaluate `crates/gpu/ipc/` independently after in-process rendering works. Let each process keep its own device and queues. Negotiate the adapter, format and synchronization mechanism before exchanging a surface. For a first comparison use linear premultiplied RGBA32F. Track ownership and completion in both directions by session and generation. On timeout or peer loss, retire outstanding handles and fall back to local evaluation or a verified render of the requested revision. Keep handles out of projects, remote workers and browser messages. Adopt this path only if it beats the simpler alternatives for the same output.
 
 **Failure during Send.** Recheck the Cut placement and its base revision after FX creates the composition. If the placement has changed or the editor lost ownership, leave the edit untouched and show the new FX composition for later linking. Resolve an uncertain save by its operation identity before retrying. Reversing the replacement restores the original clips without deleting the artist’s scene.
 
@@ -576,7 +618,7 @@ Compare a minimal build following [FFmpeg’s LGPL checklist](https://ffmpeg.org
 
 ## Shared design system
 
-**Cadence is the suite name.** Cadence Cut and Cadence FX are working labels. Each application may eventually have its own name. Supply display names through the host and keep component IDs, storage locations, commands and project data independent of branding. Retain `cadence-editor` and `cadence-vfx` internally.
+**Branding.** Use Cadence, Cadence Cut and Cadence FX as current display labels. Allow each host to supply its own name and visual assets. Keep component IDs, storage locations, commands and project data independent of branding. Follow the [workspace naming plan](#workspace-naming) for paths and packages.
 
 **Project picker.** Share the [naming and opening rules](project-format.md#naming-and-opening-projects) across both hosts. Cut supplies `.cadcut` and `_cadcut`, while FX supplies `.cadfx` and `_cadfx`. The settings preference controls whether to append the suffix when creating a folder. The storage reader validates the selected document or folder by its contents, so colleagues with different preferences can open the same project.
 

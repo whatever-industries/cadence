@@ -35,6 +35,6 @@ The ambition is a whole post-production workflow, from ingest and logging throug
 
 ## Feedback
 
-[Open a design issue](https://github.com/whatever-industries/cadence/issues) with a real editorial or post-production scenario. Tell us what each person was working on, what changed and what must survive a save, handoff or recovery. Please use fictional examples or material you have permission to share.
+Open a design issue in this repository with a real editorial or post-production scenario. Tell us what each person was working on, what changed and what must survive a save, handoff or recovery. Please use fictional examples or material you have permission to share.
 
 Work can proceed in small, independent steps. An item on the roadmap carries no delivery commitment.

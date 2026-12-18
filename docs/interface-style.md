@@ -2,7 +2,7 @@
 
 Read this before drawing any part of Cadence's interface. It holds what the maintainer has chosen. Areas not listed are still open: show versions and let the maintainer pick.
 
-Exact colors and sizes live in `crates/ui/design/`. The [Cadence Cut window](cut-window.md) shows them together, and the gallery shows single controls and dialogs.
+Exact colors and sizes live in `crates/ui/design/`. The [Cadence Cut window](editor-window.md) shows them together, and the gallery shows single controls and dialogs.
 
 ## Everywhere
 

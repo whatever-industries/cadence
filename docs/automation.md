@@ -15,7 +15,7 @@
 | Execute | The owning service checks the caller, current inputs and any required write claims. A refused edit reports the reason and leaves the cut intact. |
 | Report | Return the affected identities, pending changes and warnings. Distinguish a working edit from a confirmed save. Long jobs report progress, cancellation and any outputs already produced. |
 
-The proposed `cadence-automation` library exposes these operations to the CLI, MCP and recipes. Keep command meanings in their owning libraries. A headless caller must never have to focus a Rune window. Allow a live editor session to receive a request through its existing writer, or inspect a pinned snapshot independently. Never open a second writer behind the editor.
+The proposed `suite-automation` library exposes these operations to the CLI, MCP and recipes. Keep command meanings in their owning libraries. A headless caller must never have to focus a Rune window. Allow a live editor session to receive a request through its existing writer, or inspect a pinned snapshot independently. Never open a second writer behind the editor.
 
 ## Paper comparison
 

@@ -12,7 +12,7 @@
 
 ## Server boundary
 
-Start with one local server in `apps/mcp/`. It connects a client to an explicitly selected Cadence session or saved snapshot. The `cadence-mcp` adapter translates protocol requests into `cadence-automation` calls and returns structured results. Keep editing decisions and storage access in the owning services. Add tools by domain as project, bin, media, timeline, playback, audio, color, captions, review and delivery operations become available.
+Start with one local server in `apps/mcp/`. It connects a client to an explicitly selected Cadence session or saved snapshot. The `suite-mcp` adapter translates protocol requests into `suite-automation` calls and returns structured results. Keep editing decisions and storage access in the owning services. Add tools by domain as project, bin, media, timeline, playback, audio, color, captions, review and delivery operations become available.
 
 Start read-only. Limit discovery and results to authorized projects and records. Check access again on invocation. Allow inspection without a write claim. Treat notes, filenames and recipe text as data. Their contents cannot grant permissions or authorize another tool call.
 

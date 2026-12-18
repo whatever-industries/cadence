@@ -2,7 +2,7 @@
 
 **Goal.** Rebuild FilmCraft’s editing workflows in Rust with [Anomaly’s Rune and Rune Kit](docs/architecture-review.md#translating-filmcraft-from-egui-to-rune) for **Cadence**. Preserve the shortcuts, gestures and feedback editors rely on. Design a compact desktop workspace whose views can also run in the browser. Leave FilmCraft’s egui shell, widgets and project storage behind.
 
-**Product naming.** Cadence is the suite name. **Cadence Cut** and **Cadence FX** are working labels. Each app may have its own name later. Let the host supply the display name. Keep `cadence-editor` and `cadence-vfx` internally and use stable IDs for components, jobs and commands.
+**Product naming.** Cadence, Cut and FX are display labels supplied by the host. Try a different suite and app name in the same gallery layout. Confirm that commands, settings, component IDs and saved layouts keep working. Keep names out of new GitHub paths and storage keys.
 
 ## Start here
 
@@ -28,10 +28,10 @@ Use the revisions from the [18 December 2026 architecture review](docs/architect
 
 Plan for one Cargo workspace. The [full repository layout](docs/architecture-review.md#repository-layout) shows where future work belongs. Use this smaller subset for the first Rune milestones, adding each part when needed.
 
-**[Naming convention](docs/architecture-review.md#workspace-naming).** Use short lowercase folders, `cadence-` for Cargo packages and `cadence_` for Rust library imports. For example, put `cadence-widgets` in `crates/ui/widgets/` and import it as `cadence_widgets`. Keep internal modules, types and functions free of the product prefix unless needed for clarity.
+**[Naming convention](docs/architecture-review.md#workspace-naming).** Use short role-based folders, `suite-` packages and `suite_` imports. For example, `crates/media/preview/` would contain `suite-preview`, imported as `suite_preview`. The plan uses target names. In the current checkout, use the manifest names such as `cadence-widgets` until a coordinated rename is approved. Keep repository links relative.
 
 ```text
-Cadence/
+./
 ├── Cargo.toml
 ├── Cargo.lock
 ├── apps/
@@ -60,17 +60,17 @@ Cadence/
 └── docs/
 ```
 
-**First milestone to propose.** Show a transport toolbar, timecode display and editable field in `apps/gallery/` using `cadence-design`, `cadence-widgets` and `cadence-time`. Use the same controls and examples in the browser host. Check focus order, keyboard activation, cancellation, disabled and read-only states. The gallery should work without the editor, project storage or a decoder.
+**First milestone to propose.** Show a transport toolbar, timecode display and editable field in `apps/gallery/` using `suite-design`, `suite-widgets` and `suite-time`. Use the same controls and examples in the browser host. Check focus order, keyboard activation, cancellation, disabled and read-only states. The gallery should work without the editor, project storage or a decoder.
 
-**Next, assemble the shell.** Keep `cadence-workspace` independent of the editor. In `crates/ui/editor/src/`, put shell composition in `shell.rs`, bindings in `commands/` and `shortcuts/`, local state in `state/`, and application layouts and dialogs in `layouts/` and `dialogs/`. Start `panels/` with `project/`, `source/`, `record/` and `timeline/`. Use in-memory examples to exercise the layout and interactions.
+**Next, assemble the shell.** Keep `suite-workspace` independent of the editor. In `crates/ui/editor/src/`, put shell composition in `shell.rs`, bindings in `commands/` and `shortcuts/`, local state in `state/`, and application layouts and dialogs in `layouts/` and `dialogs/`. Start `panels/` with `project/`, `source/`, `record/` and `timeline/`. Use in-memory examples to exercise the layout and interactions.
 
-**As the monitors and timeline arrive**, add `cadence-viewer` in `crates/ui/viewer/` and `cadence-timeline` in `crates/ui/timeline/`. Keep reusable drawing and gestures there. The editor panels supply session context and bind gestures to shared commands. Follow the [library boundaries](docs/architecture-review.md#library-boundaries) when replacing sample data with real services.
+**As the monitors and timeline arrive**, add `suite-viewer` in `crates/ui/viewer/` and `suite-timeline` in `crates/ui/timeline/`. Keep reusable drawing and gestures there. The editor panels supply session context and bind gestures to shared commands. Follow the [library boundaries](docs/architecture-review.md#library-boundaries) when replacing sample data with real services.
 
 ## Language in the gallery
 
 Include [localization](docs/architecture-review.md#suite-wide-localization) in the interaction map for each control. Record the message key, context, any values it inserts, accessible name and shortcut separately from the action ID. Keep catalog loading and the language preference in the host. Pass the selected messages to the shared views.
 
-**First example.** In `crates/ui/widgets/src/transport_bar.rs`, `TransportAction::PlayStop` already has the key `play-stop`. Its English label also supplies the help text. Sketch how `cadence-i18n` would select `transport-play` or `transport-stop` from the shared catalog as playback changes. Keep the key and callback fixed. Use a separate message if help needs more detail.
+**First example.** In `crates/ui/widgets/src/transport_bar.rs`, `TransportAction::PlayStop` already has the key `play-stop`. Its English label also supplies the help text. Sketch how `suite-i18n` would select `transport-play` or `transport-stop` from the shared catalog as playback changes. Keep the key and callback fixed. Use a separate message if help needs more detail.
 
 - Show System and a language override. Compare English with an artificially lengthened translation at narrow width. Remove one translated message to exercise English fallback. Include a clip count at zero, one and two.
 - Try a right-to-left label beside a Latin filename and timecode. Check glyph coverage, reading order, focus and keyboard activation in both hosts. Preserve timeline direction and the meaning of frame step controls.
@@ -106,7 +106,15 @@ Keep the starter workspace small. Use the [full scaffold](docs/architecture-revi
 
 **Paper check for frame 84.** Request sequence frame 84 in [Review A](docs/twelve-frame-change.md#editorial-shortens-the-street-shot), switch to picture 21 and deliver the older response last. The current strip must keep B source frame 500. Returning to Review A should show A source frame 1084. Repeat with a recycled bin row to catch an image appearing on the wrong clip.
 
-**Later integration.** Connect to [`cadence-cache`](docs/architecture-review.md#shared-media-cache) in `crates/media/cache/`. Its `src/` modules are `thumbnails/`, `filmstrips/`, `waveforms/`, `frames/`, `renders/`, `storage/` and `eviction/`. Views identify the item, revision, requested time and size. Release superseded requests and repaint only matching visible items. Keep decoding, file access and eviction out of the Rune drawing path.
+**Later integration.** Connect to [`suite-cache`](docs/architecture-review.md#shared-media-cache) in `crates/media/cache/`. Its `src/` modules are `thumbnails/`, `filmstrips/`, `waveforms/`, `frames/`, `renders/`, `storage/` and `eviction/`. Views identify the item, revision, requested time and size. Release superseded requests and repaint only matching visible items. Keep decoding, file access and eviction out of the Rune drawing path.
+
+## Responsive preview in Rune
+
+**Day one.** Simulate a slow renderer in the gallery without requiring a GPU. Move the playhead, drag a trim, adjust the inspector and stop while a previous frame is pending. Keep controls responsive and label the displayed frame if it lags the requested position. Wake the monitor on completion, ignore obsolete replies and avoid redrawing idle panels.
+
+- **Quality.** Show requested and actual resolution. Only Auto can lower resolution under load. Keep manual playback and paused choices separate. Restore paused quality on stop. Keep these choices independent of Link playback mode and export settings.
+- **Diagnostics.** Sketch an optional readout for decode, effects, display and encode. Show device, active path, memory pressure, transfer counts, dropped frames and a readable fallback reason. Distinguish unavailable measurements from zero. Simulate device loss and show when delivery cannot safely continue.
+- **Ownership.** [Preview scheduling](docs/architecture-review.md#preview-scheduling-and-measurement) belongs in `crates/media/preview/`. Playback owns the clock. [GPU infrastructure](docs/architecture-review.md#gpu-infrastructure) owns resource budgets, readiness and diagnostics. Keep waits, device selection and codec setup out of the UI thread. On the web show only browser capabilities.
 
 ## Cadence Link in Rune
 
@@ -116,6 +124,7 @@ Plan the [Cut and FX workflow](docs/architecture-review.md#cadence-link) with fi
 
 - In the bin, timeline and inspector, show the linked composition, selected revision, available update and missing dependencies. Offer compare, accept for this placement, relink and reveal source. A cancelled send leaves the original edit intact.
 - Keep **Update policy** (Pinned, Latest published, Latest saved, Live) separate from **Playback mode** (Auto, Live evaluation, Cached, Rendered). Show the actual representation, quality and connection state. Explain when FX is needed to edit a scene but a retained render can still play.
+- Treat local GPU sharing as an optional transport. Simulate a disconnected effects process and a delayed frame from the previous session. Keep the selected revision fixed, mark stale previews and offer a matching retained render where available.
 - Sketch [shot B in two cuts](docs/project-format.md#cadence-link-references), a stale preview after disconnect, an unsupported operation and a circular reference. Ensure a keyboard user can inspect both versions and accept one without changing the other cut.
 - The planned `crates/core/links/` resolves identity and revisions. `crates/vfx/evaluation/` supplies operations to `crates/rendering/graph/`. Keep the Rune panel independent of these implementations and the EffectsCraft port. Follow the [six stages](ROADMAP.md#cadence-link) as services become available.
 
@@ -133,7 +142,7 @@ Plan the [Cut and FX workflow](docs/architecture-review.md#cadence-link) with fi
 
 **Interaction to trace.** Start **Download and Transcribe** for roll 17, channel 3. Close the prompt, change selection, then reopen the job from the progress indicator. Settings and the Transcript panel must show the same job ID and original target. Closing the prompt leaves the job running. Cancelling this request prevents its transcription. Restore focus to the invoking control when available. Show errors and progress in accessible, localized text, including when the total size is unknown.
 
-**Boundaries.** Use `crates/ui/components/` (`cadence-component-ui`) for shared Rune views. Later, `crates/core/components/` supplies inventory and permitted actions from `assets/manifests/` and host discovery. `crates/core/downloads/` handles transfers through `crates/core/jobs/`. The UI sends intent by stable ID. It never chooses a binary to load or marks a transfer usable before verification and capability checks. Show browser-supported packs and proxy alternatives in the web host. Leave native installation controls out of the browser.
+**Boundaries.** Use `crates/ui/components/` (`suite-component-ui`) for shared Rune views. Later, `crates/core/components/` supplies inventory and permitted actions from `assets/manifests/` and host discovery. `crates/core/downloads/` handles transfers through `crates/core/jobs/`. The UI sends intent by stable ID. It never chooses a binary to load or marks a transfer usable before verification and capability checks. Show browser-supported packs and proxy alternatives in the web host. Leave native installation controls out of the browser.
 
 ## Optional speech models
 
@@ -172,7 +181,7 @@ Check each shared control on native and WASM targets as it is introduced. Includ
 - **Local session.** Keep selection, playhead, focus, open tabs, layout, zoom and drag previews local. A preview can be cancelled without changing the cut. A completed gesture proposes a change against stable placement IDs and the revisions the editor saw. Refresh from the editing library’s response. Explain refusals and preserve undo history.
 - **Shared project and editing libraries.** Keep Rune out of these libraries. Use the [Cadence model](docs/project-format.md#one-model-two-storage-options) for both the single document and modular directory. Drop `.fcproj`, `.fcmod` and whole-project undo. Keep [Save, Publish, Accept and Approve](docs/project-format.md#four-different-decisions) separate. On an uncertain save, retain the draft and verify the outcome before retrying.
 - **Timing.** Use shared exact time for rational frame rates, drop-frame labels and audio samples. Rune Kit’s reviewed timeline uses whole frames. Replace its formatter or use a custom lane wherever the widget would round away an edit. Check a subframe offset and drop-frame boundary separately from the 24 fps example below.
-- **Media and rendering.** Both hosts use `cadence-media` and `cadence-playback` in `crates/media/` for source mapping, frame requests, scheduling and caching. Let the monitor present a compatible GPU surface without requiring a CPU pixel copy. Keep the [effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline) in `crates/rendering/` and decoder adapters in `crates/providers/`. Build editor effects and audio gradually.
+- **Media and rendering.** Both hosts use `suite-media` and `suite-playback` in `crates/media/` for source mapping, frame requests, scheduling and caching. Let the monitor present a compatible GPU surface without requiring a CPU pixel copy. Keep the [effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline) in `crates/rendering/` and decoder adapters in `crates/providers/`. Build editor effects and audio gradually.
 - **Future VFX application.** Keep shared Rune controls, viewer and workspace reusable by the [proposed standalone EffectsCraft port](docs/architecture-review.md#standalone-effects-application). The editor can display a published composite without loading the authoring application. Leave the port and its optional adapter outside the Rune editor assignment.
 - **Browser.** Share Rune views and portable Rust logic compiled to WASM. Isolate browser input, storage, WebCodecs proxies and audio output. Prove the desktop edit first. The [browser milestones](ROADMAP.md#cadence-in-the-browser) progress from playback through review and approvals to proxy editing. Preserve original source coordinates across representations.
 

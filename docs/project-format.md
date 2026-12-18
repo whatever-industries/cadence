@@ -39,7 +39,7 @@ Both modes should support incremental saves, independent bin histories, selectiv
 
 **Editor experience.** Show the same Project panel in both modes. Bins are familiar folders with mixed contents. Opening a tab, searching or previewing takes no write claim. Closing a tab neither saves nor discards edits. Show ownership, pending updates and offline status only where they affect a decision.
 
-**Relationship to the [source tree](architecture-review.md#repository-layout).** Under `crates/core/`, the proposed `project/` library describes the records, `time/` supplies exact coordinates and `storage/` handles both storage modes. The [workspace naming convention](architecture-review.md#workspace-naming) maps `project/` to the package `cadence-project` and the Rust import `cadence_project`. These names and paths have no meaning in a saved project. A monitor can switch from a proxy to an original through shared playback without changing the saved placement. Decoder handles, frame caches and panel layout stay local.
+**Relationship to the [source tree](architecture-review.md#repository-layout).** Under `crates/core/`, the proposed `project/` library describes the records, `time/` supplies exact coordinates and `storage/` handles both storage modes. The [workspace naming convention](architecture-review.md#workspace-naming) maps `project/` to the package `suite-project` and the Rust import `suite_project`. These names and paths have no meaning in a saved project. A monitor can switch from a proxy to an original through shared playback without changing the saved placement. Decoder handles, frame caches and panel layout stay local.
 
 ### Naming and opening projects
 
