@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Project format](docs/project-format.md) · [Worked example](docs/twelve-frame-change.md)
 
-**Cadence is the suite name.** **Cadence Cut** and **Cadence FX** are working labels for the video editor and optional standalone effects application. Each app may have its own name later. The editor remains the proposed first release.
+**Cadence is the suite name.** **Cadence Cut** and **Cadence FX** are working labels for the video editor and standalone effects application. Each app may have its own name later. The editor remains the proposed first release. The [EffectCraft port assessment](docs/vfx-port.md) can proceed alongside editor design.
 
 **Proposed direction.** Start the FilmCraft fork with three parallel efforts. Translate the interface to Rune using Rune Kit and a [shared design system](docs/architecture-review.md#shared-design-system), develop the project format and build shared CPU/GPU media and rendering libraries. Design all three for desktop and browser use from the start. Prove the desktop edit first, then introduce [Cadence in the browser](#cadence-in-the-browser) for review, approvals and proxy editing.
 
@@ -20,16 +20,17 @@ FilmCraft 0.21.1 separates [editing, rendering and the desktop interface](https:
 | Change the media engine | Use FFmpeg and optional camera RAW decoders on desktop. Use WebCodecs for browser proxies. Both answer the same frame and audio requests. |
 | Replace | Retire both `.fcproj` and `.fcmod`. Build the single document and modular directory from the same Cadence model. Neither mode depends on FilmCraft storage, migrations or backward compatibility. |
 | Redesign | Replace the project and bin data model, save tracking, whole-project undo and redo, autosave and recovery. An editor undoing a trim must preserve another operator’s mix. |
-| Build gradually | Develop editor effects and audio in stages. Keep EffectsCraft out of the editor. Plan a [separate EffectsCraft port](#optional-standalone-effects-application) if the suite expands. Let the editor use a published composite before it can evaluate the original scene. |
+| Build gradually | Develop editor effects and audio in stages. Assess the [standalone EffectCraft port](#standalone-effects-application) in parallel. Keep upstream dependencies isolated in FX. Let the editor use a published composite before it can evaluate the original scene. |
 
 ## Shared libraries and editor choices
 
-Start with [three repositories](docs/architecture-review.md#repository-layout). This is the target layout. The existing checkout remains combined until the [repository transition](#repository-transition).
+Start with [four repositories](docs/architecture-review.md#repository-layout). The existing checkout remains combined until the [repository transition](#repository-transition).
 
 | Repository | What lives there |
 | --- | --- |
 | `suite-libs` | Shared Rust workspace, reusable Rune controls, gallery, engine, providers, MCP server, shared assets, fixtures and tests |
 | `suite-editor` | Editor workspace with desktop, web and CLI hosts, editor panels, commands, workflows, integration tests, packaging and releases |
+| `suite-vfx` | Effects workspace with the compositor, layer and animation tools, FX workflows, temporary port adapter and independent packaging |
 | `suite-docs` | This roadmap, the architecture and project format, design decisions, handoff, production exercises and component research |
 
 Shared paths below are relative to `suite-libs/`. Each application consumes the libraries at a reviewed Git revision and can ship independently.
@@ -51,14 +52,15 @@ Target native Rust and WebAssembly (WASM) from the first shared library review. 
 
 ### Repository transition
 
-These are future steps, subject to implementation approval. Preserve the current history and uncommitted Rune work during migration.
+Two people can start independently. The setup lead follows the [GitHub setup guide](docs/github-setup.md) to verify the new destination owner and prepare the repository map. The FX developer follows the [port plan](docs/vfx-port.md) to assess one shot. Repository creation and migration require separate authorization. Preserve the current history and uncommitted Rune work.
 
-1. **Establish the documentation home.** Move the design set together into `suite-docs`. Check relative links and point both code repositories to the same roadmap and format. Keep build and release instructions beside the code.
+1. **Establish the documentation home.** Move the design set together into `suite-docs`. Check relative links and point all three code repositories to the same roadmap and format. Keep build and release instructions beside the code.
 2. **Extract the shared workspace.** Move reusable time, settings, design, widgets, workspace controls, common assets and the standalone gallery to `suite-libs`. Check that the gallery and headless libraries work without the editor checkout. Record a known working commit.
 3. **Move the editor.** Put the shell and desktop and browser hosts in `suite-editor`. Pin the shared packages to that commit and record the lockfile. Verify a clean checkout without sibling paths. Compare transport, docking, shortcuts and the [picture-only trim](#first-trim-saved-from-rune) as each becomes available. Keep package renaming separate so migration faults are traceable.
-4. **Prove an independent upgrade.** Follow the [cross-repository workflow](docs/architecture-review.md#changes-across-repositories) for one shared control change. Verify the old editor pin still works, then test the new pin on desktop and WASM. Record compatibility and the rollback path before retiring the old layout.
+4. **Start FX alongside the editor.** Keep the existing egui workflow usable. Capture a reference shot, agree on composition and frame interfaces and adopt reviewed library revisions as dependencies become ready. Keep the FX workspace independent of the editor checkout.
+5. **Prove an independent upgrade.** Follow the [cross-repository workflow](docs/architecture-review.md#changes-across-repositories) for one shared control change. Upgrade one application while the other stays pinned. Check both, including the web editor, and record compatibility and rollback before retiring the old layout.
 
-Create `suite-vfx` with the [standalone effects application](#optional-standalone-effects-application). Defer service and resource repositories until they have independent deployment or publishing needs.
+Defer service and resource repositories until they have independent deployment or publishing needs.
 
 ### When to expand the workspace
 
@@ -253,13 +255,14 @@ Expand camera support after the first offline edit. Shared editorial can proceed
 
 **Exit check.** A second operator can reopen the saved revisions and reconstruct [Review A and Review B](docs/twelve-frame-change.md#assemble-the-next-review) without the first editor’s undo history. A full effects library, native compositor and advanced audio processing can grow independently of the collaboration trials.
 
-### Optional standalone effects application
+### Standalone effects application
 
-Plan the [application boundaries](docs/architecture-review.md#standalone-effects-application) now. The editor’s first release and browser work can proceed independently. If the suite adds a VFX application, use this sequence.
+The [FX developer](HANDOFF.MD#vfx-developer) can begin the assessment during design. The following implementation milestones depend on approval and the shared interfaces. The editor’s release and browser work can proceed independently.
 
-1. **Assess the port.** Pin an EffectsCraft revision, review reuse terms and trace a masked composite from source to output. Identify reusable operations, dependencies and any temporary adapter.
-2. **Port one shot.** Build `suite-vfx/apps/desktop/` around the ported authoring logic and its own pin of `suite-libs` for Rune controls, FFmpeg and camera RAW providers. Publish a versioned render while the processing paths still differ.
-3. **Converge on shared rendering.** Move operations onto Cadence’s CPU and GPU backends one at a time. Compare with the reference before enabling live results. Remove temporary dependencies as coverage allows.
+1. **Assess the port.** Use the [pinned EffectCraft reference](docs/vfx-port.md#reference-and-scope) to trace a masked composite, review reuse terms and assign each part to a repository. Sketch the Rune composition workspace and flag missing shared controls.
+2. **Keep one shot working in egui.** Capture reference frames and undo behaviour for an animated mask. Port independent pieces directly to their owners. Track coupled areas and their exit checks in the [migration inventory](docs/vfx-port.md#incremental-port). Publish a versioned render before requiring live links.
+3. **Move processing incrementally.** Adopt shared composition, media, FFmpeg, optional RAW and CPU/GPU services one operation at a time. Compare outputs and recovery against the reference. Keep new work in the intended module whenever safe.
+4. **Replace controls progressively.** Trial Rune controls against the same commands. Switch the default shell after essential authoring, save, reopen and publishing workflows pass. Remove temporary dependencies only when their last consumers have moved.
 
 **Project naming check.** Repeat the [Cut naming checks](docs/project-format.md#naming-and-opening-projects) in Cadence FX with `Shot 042.cadfx`, the default folder `Shot 042_cadfx/` and the unsuffixed folder `Shot 042/`. Verify that both folder names open under either preference and that an ordinary folder ending in `_cadfx` is rejected.
 

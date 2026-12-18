@@ -102,13 +102,13 @@ Each eventual test needs a sender version, adapter version, receiver version, se
 
 ## Shared libraries
 
-**Repository decision.** Start with three repositories. `suite-libs` provides reusable Rust libraries and tools. `suite-editor` builds the first application against a pinned revision of those libraries. `suite-docs` holds the shared design and roadmap. The two code repositories have independent Cargo workspaces and lockfiles. The current combined checkout remains in place until the [migration steps](../ROADMAP.md#repository-transition) are approved.
+**Repository decision.** Start with four repositories. `suite-libs` provides reusable Rust libraries and tools. `suite-editor` and `suite-vfx` own separate applications and pin the libraries independently. `suite-docs` holds the shared design and roadmap. Each code repository has its own Cargo workspace and lockfile. The current combined checkout remains in place until the [migration steps](../ROADMAP.md#repository-transition) are approved.
 
 This lets applications choose when to adopt a new library release. The cost is coordinating changes across repositories. Keep desktop and browser editing together so one change can update both hosts. Check shared dependencies for native and WebAssembly (WASM) support and isolate platform-specific operations behind cancellable interfaces.
 
 ### Repository layout
 
-The proposed GitHub repositories are `whatever-industries/suite-libs`, `whatever-industries/suite-editor` and `whatever-industries/suite-docs`. Developers can clone them side by side. The parent folder has no workspace manifest. Start with the [Rune subset](#first-rune-workspace) and add libraries as workflows need them. Unless qualified, shared crate, asset, fixture and tool paths below are relative to `suite-libs/`.
+Use the [verified destination owner](github-setup.md) for all four GitHub repositories. Developers can clone them side by side. The parent folder has no workspace manifest. Start editor work with the [Rune subset](#first-rune-workspace) and FX work with the [existing egui interface](vfx-port.md#incremental-port). Unless qualified, shared crate, asset, fixture and tool paths below are relative to `suite-libs/`.
 
 **suite-libs** owns the shared engine, Rune controls, standalone gallery and suite-wide automation. The gallery and MCP server are independent consumers of the libraries. Neither imports the editor shell.
 
@@ -267,6 +267,37 @@ suite-editor/
 
 Start panels, commands and workflows as modules under `suite-editor/crates/editor/src/`. Extract the sibling packages shown above when that simplifies dependencies. A panel can decide when to offer a trim. The shared editing library validates it and the storage library enforces the commit. Other clients receive the same safeguards.
 
+**suite-vfx** owns the standalone application and its migration. The tree shows destinations. Begin with modules and extract packages only when the dependency boundary warrants it. Neither application imports the other.
+
+```text
+suite-vfx/
+├── Cargo.toml                    Independent suite-libs revision
+├── Cargo.lock
+├── README.md
+├── AGENTS.md
+├── apps/
+│   ├── desktop/                  Working egui host, later Rune
+│   ├── cli/                      Headless FX rendering
+│   └── web/                      Deferred browser host
+├── crates/
+│   ├── compositor/               Shell, viewer interaction and tools
+│   ├── panels/                   Bins, effects browser and render queue
+│   ├── layers/                   Layer timeline and selection
+│   ├── animation/                Graph editor and keyframe gestures
+│   ├── expressions/              Expression authoring
+│   ├── properties/               Inspector and parameter editing
+│   ├── commands/                 UI bindings and command availability
+│   ├── workflows/                Authoring, publishing and handoff
+│   └── effectcraft/              Temporary adapter to retained code
+├── ports/effectcraft/            Only tightly coupled upstream areas
+├── assets/                       App icons, presets and compositor.ftl
+├── fixtures/                     Cleared plates and reference images
+├── tests/                        Interaction and render comparisons
+├── packaging/
+├── third-party/                  Provenance, licenses and notices
+└── docs/                         Port inventory and release notes
+```
+
 **suite-docs** owns decisions that span releases or applications. Keep the current relative document paths together when moving them. Code repositories link to the relevant design and keep their own setup and contribution instructions.
 
 ```text
@@ -281,6 +312,8 @@ suite-docs/
     ├── component-review.md
     ├── interface-style.md
     ├── editor-window.md          cut-window.md retains the earlier link
+    ├── github-setup.md
+    ├── vfx-port.md
     ├── automation.md
     ├── mcp.md
     ├── recipes.md
@@ -292,12 +325,12 @@ suite-docs/
 
 1. **Define the behaviour.** Record cross-app decisions and compatibility expectations in `suite-docs`. Keep executable tests and cleared fixtures with the code they exercise. A build must work without a docs checkout.
 2. **Change the library first.** Add a compatible API and its contract tests in `suite-libs`. Shared crates never import an application. Keep Rune out of the headless engine and native SDKs out of browser dependencies.
-3. **Adopt deliberately.** Pin related libraries to one reviewed Git commit in `suite-editor`. Update its lockfile with the consumer change. For joint work a developer may use a local Cargo override pointing at a sibling checkout. Remove the override and verify a clean checkout against the pin before merging. Never require a developer’s directory layout.
+3. **Adopt deliberately.** Pin related libraries to one reviewed Git commit per consuming application. Update its lockfile with the consumer change. For joint work a developer may use a local Cargo override pointing at a sibling checkout. Remove the override and verify a clean checkout against the pin before merging. Never require a developer’s directory layout.
 4. **Release independently.** Record the library revision, supported project versions and host checks with each app release. For breaking changes, document the migration and keep the old interface available during adoption where practical. A second app can stay on its previous pin. Test older saved projects before rolling back a consumer that has written newer data.
 
 **Paper check.** Use the [twelve-frame edit](twelve-frame-change.md#editorial-shortens-the-street-shot) as a shared test case. The written scenario lives in `suite-docs`. The library fixture checks that picture 21 maps frame 84 to B source frame 500. The editor test checks the same result through keyboard and pointer input. Supply shared fixtures through a versioned test dependency so neither host reads files from a sibling checkout.
 
-**Later repositories.** Start `suite-vfx` when standalone authoring begins. It consumes `suite-libs` directly and owns its desktop host, compositor panels, app assets, packaging and temporary port adapter. Neither app depends on the other’s source tree. Introduce `suite-services` for independently deployed collaboration, storage and render workers. Split component manifests, translations, recipes, plug-in tooling or large test assets only if they need independent publishing or maintenance. Keep a single owner for each resource during any move.
+**Later repositories.** Introduce `suite-services` for independently deployed collaboration, storage and render workers. Split component manifests, translations, recipes, plug-in tooling or large test assets only if they need independent publishing or maintenance. Keep a single owner for each resource during any move.
 
 ### Workspace naming
 
@@ -350,7 +383,7 @@ Inside a crate, use descriptive module, type and function names such as `panels`
 | `crates/media/` | Map sources and proxies, request frames and sample ranges, cache results and schedule playback against audio. | An ingest tool generates proxies without changing the cut. |
 | `crates/gpu/` | Share [device resources and diagnostics](#gpu-infrastructure) across providers, rendering and presentation. | A decoder and a compositor can check whether they can share a surface before either reserves memory. |
 | `crates/rendering/` | Describe the render once. CPU and GPU backends execute [shared effects, color transforms and compositing](#shared-gpu-effects-pipeline). | A render worker resolves a pinned snapshot and reports missing inputs. |
-| `crates/vfx/` | Share portable scene records and evaluation. Keep dependencies from the [EffectsCraft port](#standalone-effects-application) in `suite-vfx`. | A VFX artist prepares a replacement while the editor plays the accepted render. |
+| `crates/vfx/` | Share portable scene records and evaluation. Keep dependencies from the [EffectCraft port](#standalone-effects-application) in `suite-vfx`. | A VFX artist prepares a replacement while the editor plays the accepted render. |
 | `crates/audio/` | Process samples, route buses and mix sound. The project retains separate audio-edit and mix revisions. | A mixer rides a fader without moving a clip. |
 | `crates/interchange/` | Translate external formats and report omissions. | A sound editor checks channel mappings and sample positions during an AAF handoff. |
 | `crates/providers/` | Implement media requests with FFmpeg, browser WebCodecs or optional camera providers. | The desktop opens an original and the browser seeks its indexed proxy. |
@@ -442,7 +475,7 @@ These are proposed locations. Keep a feature with its first consumer until a sec
 | Resource | Who uses it |
 | --- | --- |
 | `assets/locales/<locale>/common.ftl` | Shared controls, transport, file operations, errors and accessibility text. A correction to Play reaches every monitor. |
-| Feature catalogs | Keep `review.ftl` in `suite-libs`, `editor.ftl` in `suite-editor` and later `compositor.ftl` in `suite-vfx`, each under `assets/locales/<locale>/`. Both editor hosts consume the same messages. |
+| Feature catalogs | Keep `review.ftl` in `suite-libs`, `editor.ftl` in `suite-editor` and `compositor.ftl` in `suite-vfx`, each under `assets/locales/<locale>/`. Both editor hosts consume the same messages. |
 | `assets/locales/glossary.md` | Translator guidance on terms such as bin, trim and handle. Explain the distinction between Save, Publish, Accept and Approve with examples. |
 | `assets/language-data/<locale>/` | Bundled spelling and hyphenation resources and notices where permitted. Use the [Component Manager](#cadence-component-manager) for optional dictionaries and translation packs. Personal additions stay in user settings. |
 
@@ -469,7 +502,7 @@ Keep checks in `tools/locales/` separate from runtime lookup. Report duplicate k
 
 ### First Rune workspace
 
-The [Rune handoff](../HANDOFF.MD#starter-workspace) maps the UI effort across the two code workspaces. The format and rendering efforts can add their own crates in parallel. Begin with the gallery, then assemble the shell with in-memory examples before connecting storage or codecs.
+The [Rune handoff](../HANDOFF.MD#starter-workspace) maps the shared gallery and editor work. FX begins with its [egui baseline](vfx-port.md#incremental-port) and adopts shared controls as each workflow is ready. The format and rendering efforts can add their own crates in parallel. Begin with the gallery, then assemble the shell with in-memory examples before connecting storage or codecs.
 
 | Location | First responsibility |
 | --- | --- |
@@ -518,7 +551,7 @@ Start with [the Rust-first component comparison](component-review.md). Keep time
 
 **Selection rule.** Prefer a pinned dependency for a self-contained library. Extract a small routine with its tests when the dependency would bring in an unwanted subsystem. Maintain a fork only when substantial local changes justify tracking upstream fixes. Record the source revision, modifications, [notices](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/NOTICE), asset terms, transitive dependencies and test coverage for each choice.
 
-For example, [`craft-media-source`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-source/Cargo.toml) pulls in its audio, video and container libraries. The AAF reader also depends on `craft-audio` and `craft-media`. Check whether these dependencies are justified for interchange while FFmpeg handles general codecs. Keep the Cadence project model, storage and collaboration rules independent of Craft’s interchange model and `.fcproj` migrations. Develop editor effects incrementally. Keep the proposed [EffectsCraft port](#standalone-effects-application) in a separate application.
+For example, [`craft-media-source`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-source/Cargo.toml) pulls in its audio, video and container libraries. The AAF reader also depends on `craft-audio` and `craft-media`. Check whether these dependencies are justified for interchange while FFmpeg handles general codecs. Keep the Cadence project model, storage and collaboration rules independent of Craft’s interchange model and `.fcproj` migrations. Develop editor effects incrementally. Keep the [EffectCraft port](#standalone-effects-application) in a separate application.
 
 ## Shared CPU/GPU media and rendering
 
@@ -588,16 +621,16 @@ Share the image operations used to create a result. Each department publishes it
 
 ### Standalone effects application
 
-**Conditional plan.** If Cadence adds a standalone VFX application, start by porting EffectsCraft. The editor can ship with its own incremental effects and support for [published composites](project-format.md#effects-and-render-dependencies). It must be able to open a cut without installing the VFX application. The folders in the [workspace proposal](#repository-layout) reserve responsibilities only.
+**Parallel port.** Keep EffectCraft’s working egui interface available while moving the application into the [target layout](#repository-layout). Port isolated code directly to its long-term owner when that preserves behaviour. Keep coupled code together until it can move safely. The editor can ship with its own incremental effects and support for [published composites](project-format.md#effects-and-render-dependencies) while FX authoring evolves independently.
 
 | Proposed location | Responsibility during the port |
 | --- | --- |
-| `suite-vfx/apps/desktop/` · `suite-vfx` | Assemble the native host with the same FFmpeg and optional RAW providers, playback, project services and automation used by the editor. Advertise only supported VFX operations. |
-| `suite-vfx/crates/compositor/` · `suite-compositor` | Rebuild EffectsCraft interactions in Rune with the shared design system, workspace, widgets, viewer and relevant timeline controls. Keep shot-specific tools here. |
-| `suite-libs/crates/vfx/composition/` · `suite-composition` | Own portable composition records, editable scene state and shot commands. Keep Rune and the temporary EffectsCraft adapter out of the readable model. Delegate translation into render operations to `suite-evaluation`. |
-| `suite-vfx/crates/effectscraft/` · `suite-effectscraft` | If the port needs an interim adapter, isolate remaining upstream processing here. Keep this dependency out of shared rendering, the editor and WASM. Remove it when the last dependent operation has migrated. |
+| `suite-vfx/apps/desktop/` · `suite-vfx` | Start with egui. Introduce shared services incrementally. Switch the default shell to Rune once essential workflows pass comparison. |
+| `suite-vfx/crates/compositor/` · `suite-compositor` | Keep shot-specific tools here. Port interactions to Rune against the same commands, using shared design, workspace, widgets, viewer and timeline controls. |
+| `suite-libs/crates/vfx/composition/` · `suite-composition` | Own portable composition records, editable scene state and shot commands. Keep Rune and the temporary EffectCraft adapter out of the readable model. Delegate translation into render operations to `suite-evaluation`. |
+| `suite-vfx/crates/effectcraft/` · `suite-effectcraft` | Translate requests and results for retained upstream code. Keep egui, upstream project types and temporary dependencies out of shared libraries, the editor and WASM. Remove each bridge when the last dependent workflow has moved. |
 
-**Migration sequence.** First inspect a pinned EffectsCraft revision and its dependencies, licensing, scene model and rendering assumptions. Record what can be retained and what needs adapting. Use a cleared plate, a mask and a replacement layer to capture a reference result. No compatibility or performance result is assumed.
+**Migration sequence.** Follow the [port inventory and comparison checks](vfx-port.md#incremental-port). Preserve a working reference for each change. Keep one authoritative scene and undo history per active session. An egui panel can invoke a shared operation before its Rune replacement exists. A Rune panel can use a retained operation through the adapter. Neither toolkit owns the project model.
 
 While the pipelines differ, exchange a versioned render and its interpretation. Keep the editable scene with VFX. If a legacy stage needs CPU pixels, measure that boundary and use an explicit transfer or an offline render. Keep the cut on its selected render until the editor explicitly accepts a complete replacement.
 

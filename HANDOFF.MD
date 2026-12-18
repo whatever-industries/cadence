@@ -1,4 +1,22 @@
-# Claude handoff — FilmCraft’s egui interface to Rune
+# Suite handoff — repository setup, editor and VFX
+
+| Assignment | Start here | First deliverable |
+| --- | --- | --- |
+| GitHub setup | [Repository setup lead](#repository-setup-lead) | Verified destination owner, four proposed URLs, visibility and access plan |
+| Standalone FX | [VFX developer](#vfx-developer) | EffectCraft port assessment, one shot trace and a Rune sketch |
+| Editor | [Editor developer](#editor-developer) | FilmCraft interaction map and proposed Rune milestone |
+
+## Repository setup lead
+
+Follow the [GitHub setup guide](docs/github-setup.md). Use the planning checkout as a read-only source. Confirm the separate destination owner, visibility and permissions with the operator before making changes. Hand off the verified repository map, source revisions and outstanding access needs. Preserve the existing checkout and its uncommitted work.
+
+## VFX developer
+
+Follow the [EffectCraft port plan](docs/vfx-port.md) and [shared ownership boundaries](docs/architecture-review.md#standalone-effects-application). Begin the read-only assessment independently of GitHub provisioning. Start FX with the current egui interface. The editor’s Rune-first translation applies to the editor alone.
+
+Trace one masked shot through authoring, evaluation and publication. List what can move directly into `suite-libs` or `suite-vfx`, what must stay together temporarily and how to verify each move. Return the inventory, one proposed Rune panel, shared API needs and the smallest reversible implementation step. Continue new work in its intended home whenever safe. Keep one authoritative scene and undo history across the transition.
+
+## Editor developer
 
 **Goal.** Rebuild FilmCraft’s editing workflows in Rust with [Anomaly’s Rune and Rune Kit](docs/architecture-review.md#translating-filmcraft-from-egui-to-rune) for **Cadence**. Preserve the shortcuts, gestures and feedback editors rely on. Design a compact desktop workspace whose views can also run in the browser. Leave FilmCraft’s egui shell, widgets and project storage behind.
 
@@ -26,7 +44,7 @@ Use the revisions from the [18 December 2026 architecture review](docs/architect
 
 ## Starter workspace
 
-Plan for [three separate Git repositories](docs/architecture-review.md#repository-layout). The two code repositories have their own Cargo workspaces. This tree maps the first Rune work to its intended owners. It does not assume the repositories already exist.
+Plan for [four separate Git repositories](docs/architecture-review.md#repository-layout). Each of the three code repositories has its own Cargo workspace. This tree maps the first Rune work to its intended owners. It does not assume the repositories already exist.
 
 ```text
 suite-docs/
@@ -62,6 +80,18 @@ suite-editor/
 ├── fixtures/                     Editor scenarios
 ├── packaging/
 └── tests/                        Editor interaction and host checks
+
+suite-vfx/
+├── Cargo.toml                    Independent suite-libs pin
+├── Cargo.lock
+├── apps/desktop/                 Existing egui workflow, later Rune
+├── crates/compositor/src/        Layer timeline, graph and properties
+├── crates/effectcraft/           Optional isolated port adapter
+├── ports/effectcraft/            Coupled code awaiting safe extraction
+├── assets/                       Product assets and compositor messages
+├── fixtures/                     Cleared plates and expected frames
+├── packaging/
+└── tests/                        Composition, render and link checks
 ```
 
 **Before the split.** Work against the paths that exist. The current `crates/ui/editor/` maps to `suite-editor/crates/editor/`. Keep shared controls independent of those panels. Move any editor-specific examples out of the gallery when extracting it. Record the target repository and path for each proposed change. This handoff does not authorize creating repositories, moving files or changing remotes.
@@ -88,7 +118,7 @@ Include [localization](docs/architecture-review.md#suite-wide-localization) in t
 
 ## Planning for optional features
 
-Keep both starter workspaces small. Use the [full scaffold](docs/architecture-review.md#repository-layout) and [library responsibilities](docs/architecture-review.md#when-to-add-shared-libraries-and-services) to map future integrations. For the first Rune pass, describe the following states with fictional inputs. Avoid introducing empty crates, SDK dependencies or service connections for these examples.
+Keep the initial gallery and editor work small. Use the [full scaffold](docs/architecture-review.md#repository-layout) and [library responsibilities](docs/architecture-review.md#when-to-add-shared-libraries-and-services) to map future integrations. For the first Rune pass, describe the following states with fictional inputs. Avoid introducing empty crates, SDK dependencies or service connections for these examples.
 
 | Rune surface | What the interaction map should show |
 | --- | --- |
@@ -136,7 +166,7 @@ Plan the [Cut and FX workflow](docs/architecture-review.md#cadence-link) with fi
 - Keep **Update policy** (Pinned, Latest published, Latest saved, Live) separate from **Playback mode** (Auto, Live evaluation, Cached, Rendered). Show the actual representation, quality and connection state. Explain when FX is needed to edit a scene but a retained render can still play.
 - Treat local GPU sharing as an optional transport. Simulate a disconnected effects process and a delayed frame from the previous session. Keep the selected revision fixed, mark stale previews and offer a matching retained render where available.
 - Sketch [shot B in two cuts](docs/project-format.md#cadence-link-references), a stale preview after disconnect, an unsupported operation and a circular reference. Ensure a keyboard user can inspect both versions and accept one without changing the other cut.
-- The planned `crates/core/links/` resolves identity and revisions. `crates/vfx/evaluation/` supplies operations to `crates/rendering/graph/`. Keep the Rune panel independent of these implementations and the EffectsCraft port. Follow the [six stages](ROADMAP.md#cadence-link) as services become available.
+- The planned `crates/core/links/` resolves identity and revisions. `crates/vfx/evaluation/` supplies operations to `crates/rendering/graph/`. Keep the Rune panel independent of these implementations and the EffectCraft port. Follow the [six stages](ROADMAP.md#cadence-link) as services become available.
 
 ## Component Manager in Rune
 
@@ -192,7 +222,7 @@ Check each shared control on native and WASM targets as it is introduced. Includ
 - **Shared project and editing libraries.** Keep Rune out of these libraries. Use the [Cadence model](docs/project-format.md#one-model-two-storage-options) for both the single document and modular directory. Drop `.fcproj`, `.fcmod` and whole-project undo. Keep [Save, Publish, Accept and Approve](docs/project-format.md#four-different-decisions) separate. On an uncertain save, retain the draft and verify the outcome before retrying.
 - **Timing.** Use shared exact time for rational frame rates, drop-frame labels and audio samples. Rune Kit’s reviewed timeline uses whole frames. Replace its formatter or use a custom lane wherever the widget would round away an edit. Check a subframe offset and drop-frame boundary separately from the 24 fps example below.
 - **Media and rendering.** Both hosts use `suite-media` and `suite-playback` in `crates/media/` for source mapping, frame requests, scheduling and caching. Let the monitor present a compatible GPU surface without requiring a CPU pixel copy. Keep the [effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline) in `crates/rendering/` and decoder adapters in `crates/providers/`. Build editor effects and audio gradually.
-- **Future VFX application.** Keep shared Rune controls, viewer and workspace reusable by the [proposed standalone EffectsCraft port](docs/architecture-review.md#standalone-effects-application). The editor can display a published composite without loading the authoring application. Leave the port and its optional adapter outside the Rune editor assignment.
+- **Parallel VFX work.** Keep Rune controls, viewer and workspace reusable by the [standalone EffectCraft port](docs/architecture-review.md#standalone-effects-application). The editor can display a published composite with FX closed. Keep the port and temporary adapter in the FX assignment.
 - **Browser.** Share Rune views and portable Rust logic compiled to WASM. Isolate browser input, storage, WebCodecs proxies and audio output. Prove the desktop edit first. The [browser milestones](ROADMAP.md#cadence-in-the-browser) progress from playback through review and approvals to proxy editing. Preserve original source coordinates across representations.
 
 ## First interaction to prove
