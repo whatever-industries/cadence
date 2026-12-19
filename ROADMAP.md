@@ -6,7 +6,7 @@
 
 **Proposed direction.** Start the FilmCraft fork with three parallel efforts. Translate the interface to Rune using Rune Kit and a [shared design system](docs/architecture-review.md#shared-design-system), develop the project format and build shared CPU/GPU media and rendering libraries. Design all three for desktop and browser use from the start. Prove the desktop edit first, then introduce [Cadence in the browser](#cadence-in-the-browser) for review, approvals and proxy editing.
 
-**Current scope — design documents only.** The [first research pass](docs/architecture-review.md) identified decisions to test with operators. A checkmark records a written exercise or review only. Creating the fork and each implementation step require explicit maintainer approval. There are no delivery dates or staffing assumptions.
+**Planning and implementation.** Follow [AGENTS.md](AGENTS.md) for routine decisions and architectural approvals. Update this roadmap as work progresses and record the evidence behind changes in the [architecture review](docs/architecture-review.md) or the relevant design document. A checkmark covers only the stated task. Label paper exercises separately from implementation and test results. There are no delivery dates or staffing assumptions.
 
 ## What carries over from FilmCraft
 
@@ -125,7 +125,7 @@ The [proposed folders](docs/architecture-review.md#repository-layout) reserve pl
 
 ## 3. Develop Rune, the project format and CPU/GPU rendering in parallel
 
-**First implementation work, subject to approval.** Use the same [three-shot cut](docs/twelve-frame-change.md#the-review-cut) for all three efforts. Check the interface in memory, the format with an independent reader and the renderer with known frames and audio samples.
+**First implementation work.** Use the same [three-shot cut](docs/twelve-frame-change.md#the-review-cut) for all three efforts. Check the interface in memory, the format with an independent reader and the renderer with known frames and audio samples.
 
 ### Shared Rune views and desktop controls
 

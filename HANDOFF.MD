@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | GitHub setup | [Repository setup lead](#repository-setup-lead) | Verified destination owner, four proposed URLs, visibility and access plan |
 | Standalone FX | [VFX developer](#vfx-developer) | EffectCraft port assessment, one shot trace and a Rune sketch |
-| Editor | [Editor developer](#editor-developer) | FilmCraft interaction map and proposed Rune milestone |
+| Editor | [Editor developer](#editor-developer) | Current Rune progress, next scoped change and verification results for implementation work |
 
 ## Repository setup lead
 
@@ -26,14 +26,14 @@ Trace one masked shot through authoring, evaluation and publication. List what c
 
 Read [AGENTS.md](AGENTS.md), the [overview](README.md) and the [roadmap](ROADMAP.md#shared-rune-views-and-desktop-controls). Verify the current checkout, remote and working tree before applying the [repository map](#starter-workspace). Read the files on disk because the design may include uncommitted changes. Keep FilmCraft read-only as a reference.
 
-**Current assignment — design and documentation.** This checkout contains the plans for the editor. The first deliverable is a UI translation map and a proposed first implementation step. Under AGENTS.md, each implementation step needs explicit maintainer approval. This handoff alone does not authorize a fork, code, prototypes, dependencies, CI or builds.
+**Planning and implementation.** Follow [AGENTS.md](AGENTS.md). Preserve ongoing Rune work, including untracked files. For planning tasks, update the relevant decisions and roadmap. For implementation tasks, make routine choices independently, build on the current code and verify the result. Seek maintainer approval before significant architectural departures.
 
 ### First pass for Claude
 
-1. Inventory FilmCraft’s panels and trace one complete interaction in detail. Start with a picture-only trim from the timeline through the command handler to the updated record monitor. Trace both keyboard and pointer input. Find where the original code assumes egui state, a whole project snapshot or playback scheduled by the UI.
+1. Compare the current Rune gallery, editor, tests and planning notes with the assigned milestone. Reuse existing work and identify the next gap. For the first trim, trace keyboard and pointer input from FilmCraft’s timeline through the command handler to the record monitor. Identify assumptions about egui state, whole-project snapshots and UI-scheduled playback.
 2. For each mapped interaction, record the source file and symbol, trigger, focus and enablement rules, visible feedback, state owner, Rune candidate and any missing behavior. Mark unverified paths explicitly. Use the table below as a starting point.
 3. Sketch the proposed workspace in Markdown. Show the project panel, source and record monitors, transport and timeline at normal and narrow widths. Explain which pane keeps focus after a menu closes, a drag is cancelled or a panel moves.
-4. Return the map, sketch, unresolved questions and the smallest proposed implementation step with acceptance checks. Identify which repository and crate own each view, which command it sends and what the host supplies. Keep a clear distinction between source observations, Cadence proposals and results actually tested.
+4. Identify which repository and crate own the affected view, which command it sends and what the host supplies. For a planning assignment, document the next step and its acceptance checks. For an implementation assignment, complete the scoped change and run those checks. Update the roadmap and design notes where findings change the plan. Report unresolved questions and distinguish observed results from proposals.
 
 ### Source references
 
@@ -94,7 +94,7 @@ suite-vfx/
 └── tests/                        Composition, render and link checks
 ```
 
-**Before the split.** Work against the paths that exist. The current `crates/ui/editor/` maps to `suite-editor/crates/editor/`. Keep shared controls independent of those panels. Move any editor-specific examples out of the gallery when extracting it. Record the target repository and path for each proposed change. This handoff does not authorize creating repositories, moving files or changing remotes.
+**Before the split.** Work against the paths that exist. The current `crates/ui/editor/` maps to `suite-editor/crates/editor/`. Keep shared controls independent of those panels. Move any editor-specific examples out of the gallery when extracting it. Record the target repository and path for each proposed change. Creating repositories, migrating work between them or changing remotes requires explicit authorization.
 
 **[Naming convention](docs/architecture-review.md#workspace-naming).** Use short role-based folders, `suite-` packages and `suite_` imports. Until a coordinated rename, follow the current manifests, including `cadence-widgets`. Below, unqualified shared paths belong to `suite-libs/`. Paths in the current implementation are identified explicitly.
 
@@ -203,7 +203,7 @@ Plan for [suite-wide automation](docs/architecture-review.md#suite-wide-automati
 
 **Later integration.** The [full tree](docs/architecture-review.md#repository-layout) reserves `crates/automation/core/` for dispatch, `mcp/` for the protocol adapter, `recipes/` for execution and `scripting/` for possible later work. The standalone [MCP server](docs/mcp.md) belongs in `suite-libs/apps/mcp/`. `suite-libs/recipes/` holds [bundled workflows](docs/recipes.md). Leave room in the command palette for permitted recipes with previews. Keep the browser host free of native server dependencies.
 
-## Translation order after approval
+## Translation order
 
 | Order | Rune candidates | Cadence behavior to preserve or design |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ Imagine cutting a scene while the sound editor mixes yesterday’s version. You 
 
 That’s the problem Cadence starts with. How do we let people work independently and still know exactly which pieces belong together?
 
-> **Design phase.** This repository contains a roadmap and working proposals. There is no application to install, no finalized file format and no release schedule.
+> **Planning and early development.** The [roadmap](ROADMAP.md) evolves as we test proposals and build the editor. See [AGENTS.md](AGENTS.md) for how to contribute. The file format remains a draft and there is no release schedule.
 
 ## One production, two ways to store it
 
