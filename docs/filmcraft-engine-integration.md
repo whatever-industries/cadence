@@ -1,10 +1,49 @@
 # Connecting Cadence projects to FilmCraft’s editing and rendering code
 
-**Design handoff for Fable** · Cadence `1b21acd` · [Proposed v1 scope](project-format-v1-scope.md) · [Roadmap](../ROADMAP.md#what-carries-over-from-filmcraft) · [Library boundaries](architecture-review.md#library-boundaries)
+**Design handoff for Fable** · Development baseline `b380ad3` · [Proposed v1 scope](project-format-v1-scope.md) · [Roadmap](../ROADMAP.md#what-carries-over-from-filmcraft) · [Library boundaries](architecture-review.md#library-boundaries)
 
-**Recommendation.** Start by making one picture-only trim work on real Cadence records. Separately, give FilmCraft’s renderer a temporary, read-only view of the selected cut. Prove that both paths agree about the source frame before expanding either. Keep Cadence as the only editable project and the only source of saved history.
+**Recommendation.** Get one edit through Cadence’s checked save path, then build a usable CPU-based editor around the working parts of FilmCraft. Keep Cadence as the only editable project and source of saved history. **Defer GPU video rendering, a new shared audio engine and the FFmpeg migration to phase 2.** None is required for the first saved Rune trim or the initial port.
 
-This is a proposal based on source inspection. No connection, prototype, dependency change or test run is claimed. The [existing integration hold](project-format-remediation.md#why-the-editor-still-cant-safely-save) remains in effect. The steps below describe future work after maintainer approval. No repository split or change to the FX application is required.
+This is a proposal based on source inspection. No connection, prototype, dependency change or test run is claimed. The existing integration hold remains in effect pending maintainer approval. See `docs/project-format-remediation.md` in the development checkout. Cadence source paths in this document refer to that checkout. The GitHub planning branch contains only the planning material. No repository split or change to the FX application is required.
+
+## Three phases
+
+These phases describe the editor port. The project-format stages describe when individual operations can safely write durable work. A prototype can demonstrate a workflow while a feature remains disabled for production projects.
+
+### Phase 1 — Get the editor working
+
+1. **Save one picture-only trim.** Use the [controlled exercise below](#first-integration-exercise). Let Rune send a command against Cadence records. Save and independently reopen both storage modes. Verify source frames and audio sample positions without requiring a decoder, mixer or renderer.
+2. **Show the same cut on CPU.** Give FilmCraft’s renderer a temporary read-only view of the selected revisions. Start with numbered fixture frames, then a short, cleared real-media sequence. Compare the Rune monitor and headless output against independently specified CPU references. Reopen the old review and check for stale frames.
+3. **Prove a small solo workflow.** Reuse verified FilmCraft decoding, playback, mixer, effects, thumbnails and export where practical. Demonstrate opening supported media, scrubbing, hearing synchronised sound, editing, undo, saving, reopening and producing a short reference export. Declare the supported subset and surface unavailable operations. Resolve storage and recovery requirements before trusting production work to the editor.
+
+The first saved trim, CPU preview and usable editor are separate results. Saving can pass before playback works. A synthetic preview alone cannot establish real-media support. A silent preview cannot establish a usable sound workflow.
+
+**Milestone change for Fable.** The [roadmap’s first trim](../ROADMAP.md#first-trim-saved-from-rune) and [v1 scope](project-format-v1-scope.md#what-to-deliver-and-when) currently include CPU/GPU comparison. This plan moves that comparison to phase 2. Keep frames 83 and 84, independent readback and Review A reconstruction in phase 1. Update corresponding references in the development plan when reconciling documents. Keep GPU checks outstanding until measured.
+
+### Phase 2 — Replace engines one capability at a time
+
+Use the working phase 1 cut, CPU frames and audio samples as regression fixtures. Each replacement should have a known fallback for supported operations. An unavailable or inequivalent path must be reported. Switching providers must leave the project and its creative choices intact.
+
+| Workstream | Keep in phase 1 | Evidence before adopting the replacement |
+|---|---|---|
+| GPU video rendering | CPU evaluation, defined colour and alpha, a portable frame interface | Compare pre-display CPU/GPU colour and source identities at the same frames with stated tolerances. Exercise fallback, interrupted jobs, stale results, device lifetime and transfers. Measure frame pacing and memory on target hardware. |
+| Shared audio engine | Existing mixer and output where verified, exact sample addressing and independent audio-edit and mix revisions | Compare sample position, channel mapping, clip gain, fades, automation, send taps, pan, mute and processor tails. Test seek, latency, sync and export against expected impulses and known mixes. |
+| FFmpeg and camera providers | Existing working sources for the supported subset | Verify exact seeking, timing, channel order, interpretation, RAW development and proxy mapping. Evaluate hardware decoding and encoding independently of compositing. |
+| Playback, cache and export | Current scheduling, thumbnail and export paths where usable | Compare dropped frames, invalidation after edits, cache pressure, export duration and picture/sound agreement. Retain a reference path until the replacement passes. |
+
+GPU video processing is separate from how Rune draws its interface. Preserve the option to use GPU surfaces without requiring them for the first port. Vangel’s FX and GPU work can proceed independently. Compare it before commissioning a second backend. This plan defers acceleration until after initial integration. Whether it is required before a public release depends on measured playback and export performance.
+
+### Phase 3 — Expand the suite
+
+Introduce live Cadence Link, advanced effects and colour, production collaboration, browser proxy editing and approvals, transcription and Script It, interchange, MCP recipes and component downloads as independently verified capabilities. Agree shared identities, time and frame requests with FX early. Start with retained results or a labelled prototype where live evaluation is unavailable. Keep working features in service while an alternative is developed. Any workstream can advance in parallel without becoming a prerequisite for an unrelated edit.
+
+## What must survive the audio engine change
+
+Cadence owns sample-accurate placements, stream and channel choices, clip gain and fades, sync relationships and independent mix revisions. When the editor allows a mixer control to be saved, the record must identify its effective routing, automation target and processing order. Preserve the original mix through a picture-only edit. Opening or saving that edit must work without an audio device.
+
+For initial playback, translate only supported settings into the existing [FilmCraft mixer](https://github.com/storytold/filmcraft/blob/202fd7dbe1f40cdc6bba9f208e689f46ffd58259/crates/render/src/mixer.rs#L831-L889). Compare a pre-fader send under mute and a centred post-fader send with hard-left main pan. Verify the selected channels and the location of the slam after a seek. If a setting cannot be represented, preserve it and report the preview limitation. Never flatten a mix into the audio edit, silently bypass missing processing on a final export or write mixer defaults back over Cadence records.
+
+The eventual audio engine owns real-time processing, device output, buffering and latency compensation. A device change must leave saved sample positions untouched. Postpone building the replacement while retaining enough information to reproduce every supported mix decision.
 
 ## Why FFmpeg is separate
 
@@ -83,7 +122,7 @@ One concrete mismatch to check later is nesting. [FilmCraft’s render guard](ht
 | Editing | Port the picture-only tail trim and reuse applicable limit tests. Compare behaviour with both existing implementations. | Add rolling, splitting, linked ripple, copy, delete, tracks, transitions and retiming one operation at a time. Verify departmental scope at each step. |
 | Renderer | Try a pinned, isolated FilmCraft CPU path against deterministic numbered frames. If linking the renderer is too costly, compare a small extracted operation with the pinned source and keep the limitation visible. | Reuse proven operations in shared rendering libraries incrementally. Validate GPU equivalence and resource handling as separate rendering tasks. |
 | Media and playback | Supply synthetic frames and an optional sample impulse. For a later real-media trial, use a working FilmCraft source if it meets the mapping and accuracy requirements. | Evaluate FFmpeg, camera RAW SDKs, WebCodecs, hardware decode and GPU-resident exchange independently. No codec migration prerequisite for checked saves. |
-| Sound and effects | Preserve the existing audio edit, mix and effects records unchanged. Use retained results when the fixture requires them. | Add routing, processors, graphics, colour management and FX capability progressively. An unfamiliar feature stays unavailable until its behaviour is verified. |
+| Sound and effects | Preserve the audio edit, mix and effects records during the picture trim. Adapt verified mixer and effect paths for the solo workflow. Use retained results where appropriate. | Replace the audio engine in phase 2. Add advanced routing, processors, graphics, colour management and FX progressively. An unfamiliar feature stays unavailable until its behaviour is verified. |
 | Cadence-only capabilities | Let the Cadence host handle pinned history, record ownership, offline diagnostics and safe refusal. Keep unbuilt UI flows as clearly labelled prototypes. | Shared writing, approval services, browser editing, live Cadence Link and suite automation can advance independently. Never represent a simulated approval, lock or successful delivery as real. |
 
 For any capability absent from FilmCraft, ask whether the current operation actually needs it. A missing decorative control can stay in the gallery. A missing evaluator may permit a labelled preview. Missing write validation blocks the affected save. Keep prototype state out of durable production records. When a feature first writes real data, apply the [v1 evidence requirements](project-format-v1-scope.md#what-to-deliver-and-when).
@@ -100,15 +139,17 @@ Track which caller still needs each temporary conversion. Remove a conversion wh
 
 ## First integration exercise
 
-These are proposed checks. The [roadmap milestone](../ROADMAP.md#first-trim-saved-from-rune) includes the renderer comparison. Separate the checks so a decoder or GPU issue can be diagnosed without obscuring a save failure.
+Checks 1–4 cover the first controlled save. Checks 5–6 cover the following CPU preview in phase 1. Phase 2 reuses the same fixture for GPU comparison and audio engine verification. These are proposed checks.
 
 | Check | Evidence to collect |
 |---|---|
 | 1. Read only | Open [Review A](twelve-frame-change.md#the-review-cut) in both storage modes without a media decoder. Resolve A at frame 84 to source 1084. Verify no read-only browsing claim or project change. |
 | 2. Edit without a renderer | Preview and cancel once. Then shorten A by 12 frames, closing only the picture gap. A becomes [0, 84), B [84, 156), C [156, 228). Preserve all placement IDs and B and C source ranges. Create one local undo step. |
 | 3. Save and independently reopen | Save picture 21. Keep audio edit 12, mix 7, grade 4, composite 3 and English captions 2. Review A still pins picture 20. Verify both modes with an independent reader. |
-| 4. Check time and failure paths | At 24 fps and 48 kHz, 12 frames equal 24,000 samples. The slam remains at 240,000. Moving it to 216,000 requires later explicit reconform. Refuse a stale edit and a linked ripple missing one claim. Preserve unrelated work and exercise the uncertain-save path. |
-| 5. Request the pixels | Send requests from Rune and a headless caller using the same view. In picture 21, frames 83 and 84 resolve to A source 1083 and B source 500. Verify the selected result separately. Return to Review A and reject a delayed frame from 21. |
-| 6. Finish the rendering milestone | Compare expected source IDs and pre-display colour on CPU and GPU using independently specified reference frames and tolerances. Record missing paths as unverified. A synthetic-only or CPU-only pass does not complete this milestone. |
+| 4. Check source positions and failure paths | In reopened picture 21, frames 83 and 84 resolve to A source 1083 and B source 500. Review A frame 84 still resolves to A source 1084. At 24 fps and 48 kHz, 12 frames equal 24,000 samples. The slam stays at 240,000. Moving it to 216,000 requires explicit reconform. Refuse stale writes, distinguish failed and uncertain saves and preserve unrelated revisions. |
+| 5. Request CPU pixels | Send requests from Rune and a headless caller using the same view. Verify the displayed result separately from the underlying source identity. Return to Review A and reject a delayed frame from 21. |
+| 6. Verify CPU preview | Compare the two CPU outputs against independently specified numbered frames and pre-display colour patches with stated tolerances. Record the limits of synthetic sources. GPU availability has no bearing on this result. |
 
-**Decision requested from Fable.** Confirm the smallest command and projection that can perform this exercise on the actual checkout. Identify any unavoidable dependency on FilmCraft’s full engine and the cheapest narrower alternative. Separate format blockers from editing, rendering, provider and future suite work. Report which steps could use a fixture, which need the real engine and which require explicit approval. Keep the next implementation request limited to one observable result.
+Before enabling linked edits in the solo workflow, exercise refusal of a folder ripple missing one required claim. Confirm the same logical operation commits atomically under the single-file writer. Keep this test separate from the picture-only trim.
+
+**Decision requested from Fable.** Identify the smallest command for checks 1–4 and the smallest read-only renderer adapter for checks 5–6. Explain any unavoidable dependency on FilmCraft’s full engine and the cheapest narrower alternative. List what can be reused, prototyped or deferred. Keep the next implementation request limited to one observable result.
