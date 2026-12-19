@@ -30,9 +30,9 @@ Start with [four repositories](docs/architecture-review.md#repository-layout). T
 
 | Repository | What lives there |
 | --- | --- |
-| `suite-libs` | Shared Rust workspace including required Craft Libs crates, frame and link interfaces, GPU, rendering, cache, providers, Rune controls, gallery, MCP server, assets, fixtures and tests |
+| `suite-libs` | Shared Rust workspace including required Craft Libs crates, shared interchange, frame and link interfaces, GPU, rendering, cache, providers, Rune controls, gallery, MCP server, assets, fixtures and tests |
 | `suite-editor` | Desktop, web and CLI hosts, editor panels, commands, workflows, connector consumer, integration tests, packaging and releases |
-| `suite-vfx` | Independent enhanced fork, compositor, layer and animation tools, FX connector, AEP importer, native plug-in host, helpers and packaging |
+| `suite-vfx` | Independent enhanced fork, compositor, layer and animation tools, FX connector, initial AEP adapter, native plug-in host, helpers and packaging |
 | `suite-docs` | This roadmap, the architecture and project format, design decisions, handoff, production exercises and component research |
 
 Shared paths below are relative to `suite-libs/`. Each application consumes the libraries at a reviewed Git revision and can ship independently.
@@ -47,7 +47,8 @@ Follow the [workspace naming convention](docs/architecture-review.md#workspace-n
 - **Interface.** Share the design system, controls, workspace, viewer and timeline in `crates/ui/`. Compose editor views in `suite-editor/crates/editor/`. Start with the [Rune gallery and shell](#shared-rune-views-and-desktop-controls).
 - **Language.** Start [suite-wide localization](docs/architecture-review.md#suite-wide-localization) with the Rune gallery. Share `crates/core/i18n/` and common catalogs across hosts. Keep editor messages in `suite-editor/assets/locales/`. Add optional spelling dictionaries when caption or transcript editing needs them.
 - **Cadence Component Manager.** Share [installation and inventory](docs/architecture-review.md#cadence-component-manager) in `crates/core/components/`, transfers in `crates/core/downloads/` and Rune views in `crates/ui/components/`. Use `assets/manifests/` for release descriptions. Introduce real downloads with [optional transcription](#optional-transcription).
-- **Audio and interchange.** Add processing and format adapters in `crates/audio/` and `crates/interchange/` as those workflows arrive.
+- **Audio.** Add shared audio processing in `crates/audio/` as those workflows arrive.
+- **Project interchange.** Share readers, translation to suite models and loss reports in [`crates/interchange/`](docs/architecture-review.md#shared-project-interchange). Keep working FilmCraft and EffectCraft routes usable during the [staged migration](#shared-project-interchange).
 - **Suite-wide automation.** Plan for [shared commands](docs/automation.md) from the first Rune panels. Put reusable adapters and workflow execution in `crates/automation/`, the Model Context Protocol (MCP) server in `suite-libs/apps/mcp/` and bundled definitions in `recipes/`. Each application exposes only the operations it can perform for that user.
 
 Target native Rust and WebAssembly (WASM) from the first shared library review. Check [Craft Libs candidates](docs/architecture-review.md#what-to-reuse-from-craft-libs) for desktop-only dependencies. Share Rune views across clients while keeping Rune out of the project and editing libraries. The [browser architecture](docs/architecture-review.md#cadence-in-the-browser) separates portable decisions from local files, network access, codecs and device output.
@@ -73,7 +74,7 @@ The [proposed folders](docs/architecture-review.md#repository-layout) reserve pl
 | 2–3 · Rune and project design | Define settings, background jobs and capability reporting through [in-memory UI examples](HANDOFF.MD#planning-for-optional-features). | Change a personal preference without dirtying the cut. Cancel a job, switch projects and reject a late result. |
 | 4 · Ingest and playback | Add media catalog and analysis support alongside proxy jobs. | Rebuild the catalog in the [documentary relink](docs/production-exercises.md#1-a-documentary-relink). Preserve the selected camera, audio channel and sample positions. Recompute only stale waveforms. |
 | 4 · Color and VFX | Compare video scopes before and after an output transform. Share tracking when both departments need a motion track. | Compare measurements with a CPU reference. Revise the track and confirm the prior grade and composite still use their selected versions. |
-| 4 · Camera and interchange | Assess ARRI and Sony providers independently. Start XML interchange with one FCPXML multicam route. | Verify a proxy-only reopen with each provider absent. Inspect the chosen angle, separate sound and time map in a named receiving application. Report losses. |
+| 4 · Camera and interchange | Assess ARRI and Sony providers independently. Test [shared project import](#shared-project-interchange) and one FCPXML multicam route. | Verify a proxy-only reopen with each provider absent. Inspect the chosen angle, separate sound and time map in a named receiving application. Report losses. |
 | 4 · Optional extensions | Trial plug-in discovery with one effect. Assess shared AI inference when transcription or another feature needs a model. | Remove the plug-in or model. Reopen the cut, preserve accepted outputs and identify exactly what cannot be regenerated. |
 | 5 · Shared editorial | Compare direct storage with optional collaboration and storage services using the same ownership and recovery rules. | Drop a save reply, transfer ownership and reconnect. Resolve the original operation once and reject stale writes. |
 | 6 · Delivery | Assess a separate render service when a second machine needs to process a pinned job. | Interrupt a render, then retry after the cut advances. Verify the worker used the original snapshot and only complete outputs are eligible for publication. |
@@ -120,6 +121,7 @@ The [proposed folders](docs/architecture-review.md#repository-layout) reserve pl
 - [ ] Document the two physical storage options, including conversion, backup, retention, integrity checks and recovery.
 - [ ] Write small worked examples with expected outcomes. Include duplicate filenames, mixed rates, audio below frame boundaries and an unsupported effect.
 - [ ] Expand the [interchange comparison](docs/architecture-review.md#6-what-can-interchange-actually-promise) into route-specific examples. Specify expected fidelity, substitutions and warnings. Leave actual round-trip claims for receiver tests.
+- [ ] Inventory the editor and FX forks’ importer revisions, dependencies, tests and notices against the [Craft Libs selection](docs/architecture-review.md#interchange-sources-and-migration). Capture one cleared Premiere sequence and one After Effects composition, with expected timing, editable properties and known omissions. This can run alongside the first FX connector trial.
 
 **Exit check.** An independent reader can reconstruct the example timelines, identify unsupported edits and explain what each save may change without consulting Cadence internals.
 
@@ -226,6 +228,18 @@ Start with a single optional Whisper release. The first offline edit must remain
 
 **Useful stopping point.** One editor can cut, recover and export a sequence in either storage mode.
 
+### Shared project interchange
+
+**Planned destinations.** Under `suite-libs/crates/interchange/`, start with `core/` for source identities, proposed changes and diagnostics. Add `editorial/` for shared sequence mapping. Keep composition translation independent of the timeline using `crates/vfx/composition/`. The [folder map](docs/architecture-review.md#repository-layout) names future modules. Add each with a real consumer and fixtures.
+
+- [ ] **Establish a baseline.** Keep the working FX importer in the fork. Use FilmCraft’s importer as a reference for the editor. Capture results before moving code. Agree on an item-by-item report for editable, approximated, rendered, omitted and blocked material. Preview must leave the project untouched.
+- [ ] **Prove two independent imports.** Adapt `craft-prproj` in `premiere/` and `craft-aep` in `after-effects/`. Reuse the existing reader if already present. Move supported sequences and layer mappings into shared libraries as each target model becomes available. Compare with the baseline before switching each host.
+- [ ] **Connect the two.** Once [Cadence Link](#cadence-link) can pin a composition, test a Premiere sequence referencing an AEP shot. Confirm the chosen output, frame mapping, handles, independent sound and retained render. Repeat with FX closed and with a missing or ambiguous composition.
+- [ ] **Expand by workflow.** Select `craft-timeline` and `craft-xml` routines for a `final-cut-pro/` FCPXML multicam trial, keeping FCP7 XML separate. Follow with `otio/` and `edl/`. Evaluate `craft-aaf` for `aaf/` and `omf/`, `craft-captions` for `captions/` and `craft-avid-media-composer` for read-only AVB bins in `avid-media-composer/`.
+- [ ] **Assess native formats independently.** Investigate `resolve/` for DRP and DRT, `fusion/` for compositions and `avid-pro-tools/` for PTX. Compare native access with exported interchange files. Report Resolve editing, Fusion, color and Fairlight fidelity separately. These feasibility studies can proceed in parallel.
+
+**Exit check per route.** A second operator can see the proposed changes and losses, cancel safely, then import and reopen the result in both storage modes. Compare exact frames, sound samples, source identities, editable properties and missing inputs against the fixture. Verify the old route remains recoverable before retiring duplicate logic. Test export separately in a named receiver before claiming a round trip.
+
 ### Automation and recipes
 
 After the first offline edit, introduce [suite-wide automation](docs/architecture-review.md#suite-wide-automation) in steps. Desktop editing remains usable without a server.
@@ -265,7 +279,7 @@ Expand camera support after the first offline edit. Shared editorial can proceed
 
 1. **Preserve the working app.** Record the [matching revisions](docs/vfx-port.md#reference-and-scope), build features and permitted components. Keep egui, the scene reader, cache, EXR support, AEP import, plug-in handling and helper bridges available as development continues.
 2. **Trace one shared shot.** Compare a masked EXR composite in FX and FilmCraft. Give the editor lead the frame request, expected result and an explanation of how the GPU resource reaches the consumer. Test the Rune route separately.
-3. **Share proven operations.** Follow the [incremental port](docs/vfx-port.md#incremental-port). Move GPU, cache, EXR and rendering work to shared owners where practical. Integrate FFmpeg and optional camera RAW providers incrementally. Test a failed helper, unavailable effect and missing provider.
+3. **Share proven operations.** Follow the [incremental port](docs/vfx-port.md#incremental-port). Move GPU, cache, EXR and rendering work to shared owners where practical. Integrate FFmpeg and optional camera RAW providers incrementally. Test a failed helper, unavailable effect and missing provider. Migrate [AEP translation](#shared-project-interchange) independently of the UI and renderer.
 4. **Evolve authoring and storage independently.** Trial Rune panels against the same commands. Test scene conversion on copies. Compare authoring, timing, save, reopen and publication before switching each default.
 
 **Project naming check.** Repeat the [Cut naming checks](docs/project-format.md#naming-and-opening-projects) in Cadence FX with `Shot 042.cadfx`, the default folder `Shot 042_cadfx/` and the unsuffixed folder `Shot 042/`. Verify that both folder names open under either preference and that an ordinary folder ending in `_cadfx` is rejected.
@@ -335,6 +349,7 @@ Repeat the [media cache trials](#shared-media-cache) with mapped proxy frames. E
 - [ ] Compare a revised cut with the versions used by sound, color, VFX and captions. Preserve approved versions while departments catch up.
 - [ ] Reconstruct Review A and Review B from the [saved version table](docs/twelve-frame-change.md#assemble-the-next-review). Check audio edit and mix separately, plus handles, sync, shot versions, color transforms, caption timing and delivery settings.
 - [ ] Archive the production and restore it on another machine. Identify missing media, fonts, plug-ins, decoder versions and RAW settings. Report whether the approved reference plays and whether the original render can be regenerated.
+- [ ] For a [supported interchange route](#shared-project-interchange), record sender, adapter and receiver versions and settings. Have the recipient compare the delivered material with the reference and loss report, including any flattened effects or changes to timing.
 
 **Exit check.** A second operator can reconstruct an approved delivery, identify its exact inputs and explain any difference in the result. Distinguish a reproducible edit from a bit-identical render.
 

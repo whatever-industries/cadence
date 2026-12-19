@@ -5,6 +5,7 @@
 | GitHub setup | [Repository setup lead](#repository-setup-lead) | Verified destination owner, four proposed URLs, visibility and access plan |
 | Standalone FX | [VFX developer](#vfx-developer) | Working fork and connector revisions, one reference shot and a frame request for the editor |
 | Editor | [Editor developer](#editor-developer) | Current Rune progress, next scoped change and verification results for implementation work |
+| Shared interchange | [Importer migration](#importer-migration) | Source revisions, one cleared fixture, expected results and the first portable mapping to extract |
 
 ## Repository setup lead
 
@@ -14,7 +15,7 @@ Follow the [GitHub setup guide](docs/github-setup.md). Use the planning checkout
 
 Start with the [FX developer handoff](docs/vfx-port.md). Use your GPU-enhanced EffectCraft fork and matching FilmCraft connector. Keep the egui authoring workflow and existing scene format usable. Choose the migration order within the [shared ownership boundaries](docs/architecture-review.md#standalone-effects-application). After authorized import the fork evolves independently. No upstream sync or initial Rune rewrite is planned.
 
-Give the editor lead [one reproducible frame](docs/vfx-port.md#first-joint-check) from a masked EXR shot. Identify the matching Craft Libs crates, renderer and connector revisions. Explain the actual device, process, copies and release rules. Record verified results and unknowns separately. Propose which GPU, cache, EXR and rendering operations move into `suite-libs` first. Keep native authoring, AEP import and plug-in helpers in FX initially.
+Give the editor lead [one reproducible frame](docs/vfx-port.md#first-joint-check) from a masked EXR shot. Identify the matching Craft Libs crates, renderer and connector revisions. Explain the actual device, process, copies and release rules. Record verified results and unknowns separately. Propose which GPU, cache, EXR and rendering operations move into `suite-libs` first. Keep authoring and native helpers in FX. Leave AEP import operational during the port and follow the [importer migration](#importer-migration) as the shared composition model matures.
 
 ## Editor developer
 
@@ -62,6 +63,21 @@ suite-libs/
 │   ├── gpu/                      Device, surfaces and synchronization
 │   ├── rendering/                Shared graph and image operations
 │   ├── vfx/                      Portable composition and evaluation
+│   ├── interchange/              Planned shared readers and mappings
+│   │   ├── core/                 Source identities, plans and diagnostics
+│   │   ├── editorial/            Sequences and exact timing
+│   │   ├── premiere/
+│   │   ├── after-effects/
+│   │   ├── resolve/              DRP and DRT research
+│   │   ├── fusion/               Composition research
+│   │   ├── avid-media-composer/  AVB bins
+│   │   ├── avid-pro-tools/       PTX research
+│   │   ├── final-cut-pro/        FCPXML and FCP7 XML
+│   │   ├── aaf/
+│   │   ├── omf/
+│   │   ├── otio/
+│   │   ├── edl/
+│   │   └── captions/
 │   ├── providers/exr/            Once reader behavior is verified
 │   └── ui/
 │       ├── design/               Theme, typography, spacing and icons
@@ -71,6 +87,7 @@ suite-libs/
 ├── ports/craft-libs/             If connected crates need isolation
 ├── assets/                       fonts/, icons/ and locales/en/common.ftl
 ├── fixtures/ui/                  Fictional control states
+├── fixtures/interchange/         Cleared sources and expected results
 └── tests/                        Shared contracts and examples
 
 suite-editor/
@@ -92,7 +109,7 @@ suite-vfx/
 ├── apps/desktop/                 Existing egui workflow, later Rune
 ├── crates/compositor/src/        Layer timeline, graph and properties
 ├── crates/link/                  FX connector endpoint
-├── crates/import/                AEP scene importer
+├── crates/import/                Initial AEP adapter, later host integration
 ├── crates/plugins/               Native host and helper clients
 ├── helpers/                      Optional native processes
 ├── crates/effectcraft/           Optional isolated port adapter
@@ -114,6 +131,20 @@ suite-vfx/
 **Next, assemble the shell.** Keep `suite-workspace` independent of the editor. In `suite-editor/crates/editor/src/`, put shell composition in `shell.rs`, bindings in `commands/` and `shortcuts/`, local state in `state/`, and application layouts and dialogs in `layouts/` and `dialogs/`. Start `panels/` with `project/`, `source/`, `record/` and `timeline/`. Use in-memory examples to exercise the layout and interactions.
 
 **As the monitors and timeline arrive**, add `suite-viewer` in `crates/ui/viewer/` and `suite-timeline` in `crates/ui/timeline/`. Keep reusable drawing and gestures there. The editor panels supply session context and bind gestures to shared commands. Follow the [library boundaries](docs/architecture-review.md#library-boundaries) when replacing sample data with real services.
+
+## Importer migration
+
+Follow the [roadmap sequence](ROADMAP.md#shared-project-interchange) and [pinned source comparison](docs/architecture-review.md#interchange-sources-and-migration). The tree shows destinations. Leave working importers in place during initial development. Avoid empty crates, duplicate readers and a forced move during the first FX port or Rune milestone.
+
+1. **Record the baseline.** Identify the actual app and Craft Libs revisions, enabled features, local improvements, tests, license notices and dependencies. Choose a cleared source file. Write down what should be editable, the expected frames and samples, and known losses. Keep the source unchanged.
+2. **Extract one route.** Start with the existing reader behind a small adapter. Move portable parsing, source identity mapping, timing, reusable effect and parameter translation, and diagnostics into `suite-libs`. Keep filesystem access, Rune or egui dialogs, import choices, command dispatch and plug-in execution in the hosts. A headless caller must be able to inspect the proposed import without writing a project.
+3. **Compare and switch.** Run the old and shared paths on the same fixture. Check both against the expected results. Include a missing source, unsupported effect, cancellation and reopen in both storage modes. Record which parts work on desktop and WASM. Switch one consumer at a time with a tested dependency pin and rollback revision. Retire its duplicate path after matching behavior or documenting an accepted difference.
+
+**Editor lead.** Start with FilmCraft’s Premiere mapping and `craft-prproj`. Keep source details that the shared editorial model cannot express. Evaluate the interchange parts of `craft-timeline` and `craft-xml` separately. Later candidates are `craft-aaf` for AAF and OMF, `craft-captions` and `craft-avid-media-composer` for AVB bins. Keep native project storage independent of every external format.
+
+**FX lead.** Check whether the working fork uses `craft-aep`, record its revision if present and preserve any changes to the reader and mappings. Use `crates/interchange/after-effects/` to map supported layers, masks, animation and effects into `crates/vfx/composition/`. Keep a temporary bridge for EffectCraft-only types. Test export separately. Native AE and OFX plug-in hosting stays in FX.
+
+**Joint example.** Import a Premiere sequence with a linked AEP composition. Show the selected composition, mapped range, unsupported properties and any retained render. Offer a [pinned link](#cadence-link-in-rune) only after validating the target. Reopen with FX offline. For future Resolve trials, evaluate editorial, Fusion, color and Fairlight results independently. Record native DRP, DRT, Fusion and Pro Tools PTX feasibility separately from XML, AAF or OMF exchange.
 
 ## Language in the gallery
 
@@ -137,6 +168,7 @@ Keep the initial gallery and editor work small. Use the [full scaffold](docs/arc
 | Background jobs | Show progress, cancel, failure, retry and completed output. Bind updates to the job and original target so switching panels or projects cannot redirect a result. |
 | Project panel and timeline | Show catalog indexing, ambiguous relinks, pending audio waveforms and suggested scene boundaries. Keep selection stable as results arrive. Let operators inspect and accept analysis separately. |
 | Monitors and inspectors | Label the measured stage for video scopes. Show which revision of a tracked mask is in use and preview a replacement. Shared rendering libraries compute the measurements and motion data. |
+| Import Project | Preview bins, sequences, compositions, relink candidates and per-item losses. Show editable, approximated, rendered, omitted and blocked items. Let the operator inspect a fallback or cancel before applying changes. Keep native Open Project separate. |
 | Import, effects and transcription | Describe unavailable ARRI or Sony providers, XML conversion losses, missing plug-ins and absent AI models. Distinguish playable retained outputs from operations that need an installed component. |
 | Collaboration and delivery | Distinguish browsing, write ownership, a disconnected draft and an uncertain save. Show which revision a remote render used. Keep local editing usable when optional services are offline. |
 

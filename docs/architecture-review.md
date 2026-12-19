@@ -84,6 +84,35 @@ These are proposed checks for specific routes. They make no promise of a working
 
 Each eventual test needs a sender version, adapter version, receiver version, settings, input fixture and independent inspection at the destination. Report each feature as editable, approximated, rendered, omitted or blocked. Successful import alone proves little.
 
+### Shared project interchange
+
+**Target ownership.** The editor, FX, a headless tool and eventually the browser should be able to inspect the same source without launching a sibling app. Put portable readers, mappings and loss reports in [`suite-libs/crates/interchange/`](#repository-layout). Keep host file access, dialogs, user choices, command dispatch and native plug-in execution in the apps. Reading a project never runs its expressions, plug-ins or helper programs.
+
+1. **Read the source.** The host supplies bytes or a bounded stream and permitted resource locations. Limit decompression, nesting and object counts. Identify the dialect and version. Preserve source object IDs, relationships and unsupported data where possible. A path is a hint for [media matching](project-format.md#media-and-time). Surface ambiguous matches.
+2. **Translate in memory.** `core/` defines options, source provenance, identity mapping, diagnostics and a proposed set of changes. `editorial/` shares bins, sequences, tracks, links and exact timing between editorial adapters. Map supported layers, nodes, masks, curves, effect parameters and expression semantics into [`vfx/composition/`](#standalone-effects-application). Preserve graph structure that a timeline cannot express. Delegate evaluation to `vfx/evaluation/` and rendering to `rendering/`. Keep picture, audio edits, mix, color and captions independently addressable.
+3. **Review and apply.** Show each affected item, source location, proposed destination and fidelity. Record substitutions, untranslatable expressions and missing resources. Let the operator select sequences or compositions, confirm relinks and accept a specific fallback. Cancel leaves the source and destination unchanged. Apply accepted changes through [normal project commands](project-format.md#saving-and-undo) with fresh destination identities, an old-to-new map and coordinated saves where required. Reimport offers a comparison. It cannot silently advance an accepted link or approval.
+
+The intermediate representation is disposable. Native projects must reopen in either storage mode without the source application. Retain or inventory required external assets and verified renders. Test the portable reader separately on WASM. Browser file permissions, available providers and render support determine what can be applied or previewed there.
+
+### Interchange sources and migration
+
+**Source review.** The following candidates use [Craft Libs `5229d707`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/Cargo.toml). This comparison is independent of the [FilmCraft baseline](#what-to-reuse-from-craft-libs) and the FX lead’s working pins. It establishes what to assess, without changing a dependency or claiming compatibility.
+
+| Destination under `crates/interchange/` | What to cherry-pick or investigate | What still needs proving |
+| --- | --- | --- |
+| `premiere/` | [`craft-prproj`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/prproj/README.md) reads plain or compressed project XML. Reuse the document reader, exact ticks, tests and editorial mapping where it fits. Compare [FilmCraft’s adapter](https://github.com/storytold/filmcraft/blob/202fd7dbe1f40cdc6bba9f208e689f46ffd58259/crates/interchange/README.md). | Preserve nesting, links, captions, media alternatives and unsupported controls when translating to suite records. Keep the richer document available during translation. |
+| `after-effects/` | [`craft-aep`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/aep/README.md) reads AEP and AEPX. [Public EffectCraft](https://github.com/storytold/effectcraft/blob/56000ebcb5f65f50213d9120d8b5554f0d43403c/crates/aep/README.md) already separates container access from effect and style mapping, import and export. Check the working fork for additional behavior. | Move reusable layer, keyframe, mask and effect mappings as the composition model can represent them. Binary container round-tripping alone says nothing about editable scene fidelity or AEPX writing. |
+| `editorial/`, `final-cut-pro/`, `otio/`, `edl/` | Select the neutral model, builder, reports, timing conversions and relevant FCPXML, FCP7 XML, OTIO and CMX 3600 routines from [`craft-timeline`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/timeline/README.md). Evaluate [`craft-xml`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/xml/README.md) for bounded XML handling. | Keep XML dialects separate. Check each direction independently. Keep UI, playback and native storage out of the interchange dependency graph. |
+| `avid-media-composer/` | Start with [`craft-avid-media-composer`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/avid-media-composer/README.md) for read-only AVB bin indexing, master clips and subclips. | Document which bin objects survive. Full sequence import remains unproven. |
+| `aaf/`, `omf/`, `captions/` | Use the shared composition model in [`craft-aaf`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/aaf/README.md) behind both routes. Start OMF with sound only. Assess [`craft-captions`](https://github.com/storytold/craft-libs/blob/5229d7074a090aac5980eeae887acf87f9ce93b4/crates/captions/README.md) for cues, timing and format tests. | Verify original channels, sample offsets, gain, handles, embedded media, cue styles and losses. AAF and OMF do not establish native Pro Tools session support. |
+| `resolve/`, `fusion/`, `avid-pro-tools/` | Research DRP projects, DRT timelines, Fusion compositions and PTX sessions independently. No dedicated reader for these routes was identified in the reviewed workspace. | Compare native import with supported exports or host-assisted extraction. Test versioned, cleared examples before promising coverage. Keep fallback routes explicitly labeled. |
+
+**Migration order.** Preserve every working importer in place and capture its source revision, features, dependencies, notices and cleared examples. Compare the actual forks before taking any public revision. If a reader already belongs to the [connected Craft Libs set](#what-to-reuse-from-craft-libs), reuse that copy. Carry tests and attribution with any selected code. Introduce a thin adapter first, then move one mapping at a time into the shared library. Never make a shared crate depend on an application.
+
+Compare old and new results against independently recorded expectations. Check object identities, exact rates, audio samples, editable properties, representative frames and every warning. After [each consumer updates its pin](#changes-across-repositories), verify save and reopen in both storage modes and keep a rollback revision. Retire that consumer’s duplicate path only after parity or an explicitly accepted difference. Import and export switch independently.
+
+**Cross-application checks.** For a Premiere sequence referring to an AEP composition, resolve the specific composition and output. Where supported, offer an editable FX composition and a [pinned Cadence Link](project-format.md#cadence-link-references). Validate the target before attaching it. If the composition is missing, ambiguous or unsupported, retain the reference, report the limitation and offer a verified render where available. Confirm a second operator can reopen the cut with FX closed. For Resolve, assess the timeline, Fusion graph, grade and Fairlight work separately. A readable cut cannot establish that its node graph or mix survived.
+
 ## 7. Is the storage design safe enough to share?
 
 [SQLite’s network guidance](https://www.sqlite.org/useovernet.html) describes file locking and synchronization risks. Its [write-ahead log](https://www.sqlite.org/wal.html) requires participating processes on one host. [Amazon S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) illustrate a different option, checking the expected version of one object before replacement. None of these sources establishes safe multi-record commits on arbitrary storage.
@@ -186,10 +215,20 @@ suite-libs/
 │   │   ├── components/           Rune settings, downloads and prompts
 │   │   ├── timeline/
 │   │   └── viewer/
-│   ├── interchange/
+│   ├── interchange/              Portable import and export adapters
+│   │   ├── core/                 Source IDs, import plans and loss reports
+│   │   ├── editorial/            Shared timeline translation
+│   │   ├── premiere/             PRPROJ
+│   │   ├── after-effects/        AEP and AEPX
+│   │   ├── resolve/              DRP and DRT research
+│   │   ├── fusion/               Composition and node mapping research
+│   │   ├── avid-media-composer/  AVB bins
+│   │   ├── avid-pro-tools/       PTX research
+│   │   ├── final-cut-pro/        Separate FCPXML and FCP7 XML modules
 │   │   ├── aaf/
+│   │   ├── omf/
 │   │   ├── otio/
-│   │   ├── xml/                  FCPXML and later XML adapters
+│   │   ├── edl/
 │   │   └── captions/
 │   ├── ai/                       Optional suite-ai modules
 │   │   └── src/
@@ -233,7 +272,7 @@ suite-libs/
 │   ├── review/
 │   ├── delivery/
 │   └── utilities/
-├── fixtures/                     projects/, media/, ui/, automation/, recipes/
+├── fixtures/                     projects/, media/, interchange/, ui/, automation/, recipes/
 ├── tests/                        Cross-library scenarios
 ├── tools/                        Development utilities
 │   ├── locales/                  Catalog checks and pseudo-locales
@@ -292,7 +331,7 @@ suite-vfx/
 │   ├── workflows/                Authoring, publishing and handoff
 │   ├── link/                     FX endpoint for frame requests
 │   ├── plugins/                  Native hosting and helper clients
-│   ├── import/                   AEP translation into editable scenes
+│   ├── import/                   Initial AEP adapter, later host integration
 │   └── effectcraft/              Optional adapter to coupled modules
 ├── ports/effectcraft/            Only if isolating coupled code helps
 ├── helpers/                      External plug-in or renderer processes
@@ -346,7 +385,7 @@ suite-docs/
 
 **Migration.** The table shows planned names. Existing Rust packages still use `cadence-`. Change manifests, imports, executable references and tooling together in a separately approved step. Inventory installed settings, component stores and external identifiers first. Keep existing identifiers or supply a tested migration. A rebrand alone leaves the [project formats and folder suffixes](project-format.md#naming-and-opening-projects) readable.
 
-The top-level `crates/core/` groups the project and editing libraries. Within media, rendering, audio and automation, `core/` holds the foundational package for that subsystem. The standalone MCP server and its reusable adapter have distinct package names.
+The top-level `crates/core/` groups the project and editing libraries. Within media, rendering, audio, interchange and automation, `core/` holds the foundational package for that subsystem. The standalone MCP server and its reusable adapter have distinct package names.
 
 | Directory | Planned Cargo package | Rust import |
 | --- | --- | --- |
@@ -370,6 +409,8 @@ The top-level `crates/core/` groups the project and editing libraries. Within me
 | `crates/rendering/cpu/` | `suite-render-cpu` | `suite_render_cpu` |
 | `crates/rendering/gpu/` | `suite-render-gpu` | `suite_render_gpu` |
 | `crates/audio/core/` | `suite-audio` | `suite_audio` |
+| `crates/interchange/core/` | `suite-interchange` | `suite_interchange` |
+| `crates/interchange/after-effects/` | `suite-after-effects` | `suite_after_effects` |
 | `crates/automation/core/` | `suite-automation` | `suite_automation` |
 | `crates/automation/mcp/` | `suite-mcp` | `suite_mcp` |
 | `crates/automation/recipes/` | `suite-recipes` | `suite_recipes` |
@@ -391,7 +432,7 @@ Inside a crate, use descriptive module, type and function names such as `panels`
 | `crates/rendering/` | Describe the render once. CPU and GPU backends execute [shared effects, color transforms and compositing](#shared-gpu-effects-pipeline). | A render worker resolves a pinned snapshot and reports missing inputs. |
 | `crates/vfx/` | Share portable scene records and evaluation. Keep [native authoring and plug-in hosting](#standalone-effects-application) in `suite-vfx`. | A VFX artist prepares a replacement while the editor plays the accepted render. |
 | `crates/audio/` | Process samples, route buses and mix sound. The project retains separate audio-edit and mix revisions. | A mixer rides a fader without moving a clip. |
-| `crates/interchange/` | Translate external formats and report omissions. | A sound editor checks channel mappings and sample positions during an AAF handoff. |
+| `crates/interchange/` | [Read external formats, translate into shared models and report losses](#shared-project-interchange). | A sound editor checks channel mappings and sample positions during an AAF handoff. |
 | `crates/providers/` | Implement media requests with FFmpeg, browser WebCodecs or optional camera providers. | The desktop opens an original and the browser seeks its indexed proxy. |
 | `crates/ui/` | Apply the design system to Rune Kit and custom controls. Share views and interaction conventions between hosts. | A reviewer uses the editor’s comparison viewer with fewer actions enabled. |
 | `crates/automation/` | Expose permitted queries and commands to tools and reusable workflows. | The CLI and an MCP client can inspect the same pinned review. |
@@ -444,7 +485,7 @@ These are proposed locations. Keep a feature with its first consumer until a sec
 | `crates/media/analysis/` | Compute audio waveform peaks and candidate shot boundaries once for reuse across timeline, bins and background tools. Key results by source revision, range, channel and analysis settings. |
 | `crates/rendering/scopes/` | Compute video waveform, histogram and vectorscope data at a declared point in the color pipeline. Pass measurements to Rune. Compare CPU and GPU results on known signals before sharing the implementation across monitors. |
 | `crates/rendering/tracking/` | Share motion estimation and evaluation when color and VFX both use a track. Preserve source range, coordinate mapping and confidence where available. Each department owns its corrections and chosen revision. |
-| `crates/interchange/xml/` | Start with the [FCPXML multicam exercise](#6-what-can-interchange-actually-promise). Give each dialect and version its own mapping and loss report. Share parsing utilities only where the rules agree. |
+| `crates/interchange/final-cut-pro/` | Start with the [FCPXML multicam exercise](#6-what-can-interchange-actually-promise). Give each dialect and version its own mapping and loss report. Share parsing utilities only where the rules agree. |
 | `crates/providers/arri/` and `crates/providers/sony/` | Follow the [camera trials](#camera-raw-support) independently. Keep command-line conversion, interactive SDK access and distribution rights separate. Retain the proxy path when a provider is missing. |
 | `crates/ai/` | Start `suite-ai` with [optional transcription](#local-transcription-and-word-alignment). Media analysis supplies inputs, jobs track progress and the host supplies the runtime. Keep ordinary editing and deterministic recipes usable without a model. |
 | `suite-services/` | Deploy collaboration, storage or render workers independently when a second machine needs them. Keep the local editor and CLI usable offline. |
@@ -545,13 +586,13 @@ Start with [the Rust-first component comparison](component-review.md). Keep time
 
 For overlap with existing suite code, compare one consumer and its tests before consolidating. Keep one owner for each public operation. For example, translate the inherited clock to exact suite time at the boundary before changing either implementation. Preserve a working revision for rollback. The table below guides additional reuse beyond the required set.
 
-**Source review.** [FilmCraft 0.21.1’s manifest](https://github.com/storytold/filmcraft/blob/2b73242aa68e6e0dfee1e53066547fbc05d78a3a/Cargo.toml) already pins Craft Libs at `a754ce61`. The following candidates refer to that revision. Evaluate them independently of FilmCraft’s native project format.
+**Source review.** [FilmCraft 0.21.1’s manifest](https://github.com/storytold/filmcraft/blob/2b73242aa68e6e0dfee1e53066547fbc05d78a3a/Cargo.toml) already pins Craft Libs at `a754ce61`. The table uses that revision except for the separately pinned interchange review. Evaluate them independently of FilmCraft’s native project format.
 
 | Candidate | Proposed use and limit | Potential Cadence consumers |
 | --- | --- | --- |
 | [`craft-time`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/time/README.md) and [`craft-timeline`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/timeline/README.md) | Evaluate timecode, rational rates, playback clock, frame cache and snapping. Verify that the [documentary’s five-frame move](production-exercises.md#1-a-documentary-relink) plus offset lands at sample 8,248. Keep the file format independent of the internal tick rate and UI widgets. | `suite-time`, `suite-editing`, `suite-playback` |
 | [`craft-frame`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/frame/Cargo.toml), [`craft-color`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/color/Cargo.toml) and [`craft-color-transform`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/color-transform/Cargo.toml) | Check pixel layouts, range, transfer functions, HDR metadata and LUT handling across decode, display and export. | `suite-frame`, `suite-color` |
-| [`craft-captions`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/captions/Cargo.toml), [`craft-aaf`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/aaf/Cargo.toml), [`craft-prproj`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/prproj/Cargo.toml) and [`craft-avid-media-composer`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/avid-media-composer/README.md) | Evaluate captions, AAF and OMF exchange, Premiere project import and read-only Avid bin import. The Avid importer covers master clips and subclips. Verify each route and report omissions before promising fidelity. | `suite-captions`, `suite-aaf` and later importers in `crates/interchange/` |
+| [Project and interchange libraries](#interchange-sources-and-migration) | Compare the separately pinned reader candidates with the working forks. Keep one shared implementation of each proven mapping. | `suite-interchange` and format adapters under `crates/interchange/` |
 | [`craft-media-catalog`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-catalog/README.md), [`craft-sniff`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/sniff/Cargo.toml) and [`craft-raw`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/raw/Cargo.toml) | Investigate Broadcast Wave and OP-Atom identification, file detection and DNG parsing. Present ambiguous matches to the operator. | `suite-catalog`, `suite-media`, `suite-raw` |
 | [`craft-audio-dsp`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/audio-dsp/README.md) and [`craft-asr`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/asr/Cargo.toml) | Evaluate metering, pan and individual processors first. Keep routing, automation ownership and mix history in Cadence. Assess Whisper and consent-based downloads separately for [local transcription](#local-transcription-and-word-alignment). | `suite-dsp` for audio processing, `suite-ai` for transcription |
 | [`craft-atomic`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/atomic/Cargo.toml) | Assess local replacement and interruption handling. A single-file primitive cannot establish [safe multi-record commits](#7-is-the-storage-design-safe-enough-to-share). | `suite-storage` |
@@ -645,7 +686,7 @@ Share the image operations used to create a result. Each department publishes it
 | `suite-vfx/crates/compositor/` · `suite-compositor` | Keep shot-specific tools here. Port interactions to Rune against the same commands, using shared design, workspace, widgets, viewer and timeline controls. |
 | `suite-libs/crates/vfx/composition/` · `suite-composition` | Own portable composition records, editable scene state and shot commands. Keep Rune and the temporary EffectCraft adapter out of the readable model. Delegate translation into render operations to `suite-evaluation`. |
 | `suite-vfx/crates/link/` and optional `crates/effectcraft/` | Serve requests from the working renderer. Adapt coupled modules as needed. Keep egui and native project types behind this boundary. |
-| `suite-vfx/crates/import/`, `crates/plugins/` and `helpers/` | Separate AEP scene import from AE or OFX plug-in execution. Preserve helper routes for external 3D and splat rendering. Check each provider, platform and distribution permission separately. |
+| `suite-vfx/crates/import/`, `crates/plugins/` and `helpers/` | Keep the AEP importer here during the port. [Move portable parsing and translation](#interchange-sources-and-migration) to shared libraries in steps. Keep AE and OFX plug-in execution in the host. Preserve helper routes for external 3D and splat rendering. Check each provider, platform and distribution permission separately. |
 | `suite-libs/crates/providers/exr/`, `media/cache/`, `gpu/` and `rendering/` | Evaluate the inherited reader, cache, device services and image operations. Check EXR parts, named channels, data windows, precision, alpha and color. Keep artistic layer choices in the consuming app. |
 | `suite-editor/apps/desktop/` and `crates/editor/src/` | Adapt the FilmCraft receiver to the native host. Editor commands own placement mapping and acceptance. Rune presents results and status. |
 
