@@ -18,7 +18,7 @@ FilmCraft 0.21.1 separates [editing, rendering and the desktop interface](https:
 | Keep where practical | Reuse editing algorithms, rendering and export logic that can operate independently of FilmCraft’s interface and project model. |
 | Adapt | Route editing tools, commands and automation through shared Cadence transactions. Give playback and export a consistent view of the selected revisions. Keep the same folder-style bin experience in both storage modes. |
 | Change the media engine | Use FFmpeg and optional camera RAW decoders on desktop. Use WebCodecs for browser proxies. Both answer the same frame and audio requests. |
-| Replace | Retire both `.fcproj` and `.fcmod`. Build the single document and modular directory from the same Cadence model. Neither mode depends on FilmCraft storage, migrations or backward compatibility. |
+| Replace | Use one Cadence model for the single document and modular directory. Offer [one-way FilmCraft import](#shared-project-interchange) later for `.fcproj` only. Exclude `.fcmod` and keep both FilmCraft formats outside native saving. |
 | Redesign | Replace the project and bin data model, save tracking, whole-project undo and redo, autosave and recovery. An editor undoing a trim must preserve another operator’s mix. |
 | Build gradually | Develop editor effects and audio in stages. Adapt the receiving side of the [FX connector](#cadence-link) alongside the editor. Keep FX authoring separate and support retained renders when live evaluation is unavailable. |
 
@@ -100,6 +100,7 @@ The [proposed folders](docs/architecture-review.md#repository-layout) reserve pl
 
 **Question — Could two independent tools agree on the same project?**
 
+- [ ] After the current remediation work, run the [project model completeness review](docs/project-model-completeness.md) before engine integration. Identify what must survive the first edit, what can be added compatibly later and what belongs to a session. Keep outstanding storage and approval decisions visible.
 - [ ] Trace a trim, a fader ride and a linked ripple through FilmCraft on paper. Identify which commands, views and background jobs assume a whole project. Record what can be reused, what needs adapting and which features can wait.
 - [ ] For each egui panel, map menus, shortcuts, gestures, focus and disabled states to shared commands or local view actions. Identify the Rune Kit controls to reuse, adapt or replace.
 - [ ] Trace the [same trim](docs/automation.md#paper-comparison) through Rune and a headless request on paper. Specify stable command names, typed inputs, permission scopes, preview results, cancellation and [interrupted saves](docs/project-format.md#automated-changes).
@@ -195,6 +196,7 @@ Start with the portable frame contract and measurements. Prove one accelerated p
 - [ ] Exercise playback, scopes and export together under memory pressure. Check frame pacing and audio sync, and account for transfers between devices.
 - [ ] Check [Rune playback and interaction](docs/architecture-review.md#desktop-interface) under sustained load on each target desktop platform.
 - [ ] Generate proxies in the background. Verify their source identities, frame maps and baked transforms before making them available to the editor.
+- [ ] Test [Avid MediaFiles and multi-file clips](docs/architecture-review.md#avid-mediafiles-and-multi-file-clips) through the shared media catalog. Keep one picture and separate mono sound components aligned through a partial disconnect, a move, conflicting identifiers and an index rebuild. Check channel 3 at the original sample offset.
 
 ### Shared media cache
 
@@ -235,6 +237,7 @@ Start with a single optional Whisper release. The first offline edit must remain
 - [ ] **Establish a baseline.** Keep the working FX importer in the fork. Use FilmCraft’s importer as a reference for the editor. Capture results before moving code. Agree on an item-by-item report for editable, approximated, rendered, omitted and blocked material. Preview must leave the project untouched.
 - [ ] **Prove two independent imports.** Adapt `craft-prproj` in `premiere/` and `craft-aep` in `after-effects/`. Reuse the existing reader if already present. Move supported sequences and layer mappings into shared libraries as each target model becomes available. Compare with the baseline before switching each host.
 - [ ] **Connect the two.** Once [Cadence Link](#cadence-link) can pin a composition, test a Premiere sequence referencing an AEP shot. Confirm the chosen output, frame mapping, handles, independent sound and retained render. Repeat with FX closed and with a missing or ambiguous composition.
+- [ ] **Import FilmCraft projects.** Add `filmcraft/` when the target records are ready. Read supported `.fcproj` versions into a preview, report omissions, remap identities and apply accepted items as one undoable import. Reopen the native result independently. Exclude `.fcmod` and FilmCraft export.
 - [ ] **Expand by workflow.** Select `craft-timeline` and `craft-xml` routines for a `final-cut-pro/` FCPXML multicam trial, keeping FCP7 XML separate. Follow with `otio/` and `edl/`. Evaluate `craft-aaf` for `aaf/` and `omf/`, `craft-captions` for `captions/` and `craft-avid-media-composer` for read-only AVB bins in `avid-media-composer/`.
 - [ ] **Assess native formats independently.** Investigate `resolve/` for DRP and DRT, `fusion/` for compositions and `avid-pro-tools/` for PTX. Compare native access with exported interchange files. Report Resolve editing, Fusion, color and Fairlight fidelity separately. These feasibility studies can proceed in parallel.
 

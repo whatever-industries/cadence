@@ -67,6 +67,7 @@ suite-libs/
 │   │   ├── core/                 Source identities, plans and diagnostics
 │   │   ├── editorial/            Sequences and exact timing
 │   │   ├── premiere/
+│   │   ├── filmcraft/            One-way .fcproj import only
 │   │   ├── after-effects/
 │   │   ├── resolve/              DRP and DRT research
 │   │   ├── fusion/               Composition research
@@ -132,6 +133,10 @@ suite-vfx/
 
 **As the monitors and timeline arrive**, add `suite-viewer` in `crates/ui/viewer/` and `suite-timeline` in `crates/ui/timeline/`. Keep reusable drawing and gestures there. The editor panels supply session context and bind gestures to shared commands. Follow the [library boundaries](docs/architecture-review.md#library-boundaries) when replacing sample data with real services.
 
+## Project model completeness review
+
+After remediation, follow the [Fable review brief](docs/project-model-completeness.md). Compare the current specification, Rust types and working examples. Record recommendations separately before changing the model or connecting the engine. Include the [Avid MediaFiles exercise](docs/architecture-review.md#avid-mediafiles-and-multi-file-clips). Check the difference between several files that form one clip and several representations of that clip.
+
 ## Importer migration
 
 Follow the [roadmap sequence](ROADMAP.md#shared-project-interchange) and [pinned source comparison](docs/architecture-review.md#interchange-sources-and-migration). The tree shows destinations. Leave working importers in place during initial development. Avoid empty crates, duplicate readers and a forced move during the first FX port or Rune milestone.
@@ -141,6 +146,8 @@ Follow the [roadmap sequence](ROADMAP.md#shared-project-interchange) and [pinned
 3. **Compare and switch.** Run the old and shared paths on the same fixture. Check both against the expected results. Include a missing source, unsupported effect, cancellation and reopen in both storage modes. Record which parts work on desktop and WASM. Switch one consumer at a time with a tested dependency pin and rollback revision. Retire its duplicate path after matching behavior or documenting an accepted difference.
 
 **Editor lead.** Start with FilmCraft’s Premiere mapping and `craft-prproj`. Keep source details that the shared editorial model cannot express. Evaluate the interchange parts of `craft-timeline` and `craft-xml` separately. Later candidates are `craft-aaf` for AAF and OMF, `craft-captions` and `craft-avid-media-composer` for AVB bins. Keep native project storage independent of every external format.
+
+**FilmCraft import.** Reserve `crates/interchange/filmcraft/` for [one-way `.fcproj` import](docs/project-model-completeness.md#filmcraft-import). Use Import Project, leave the source intact and keep `.fcmod` out of scope. Test relinks relative to the source project, identity collisions, omissions and cancellation.
 
 **FX lead.** Check whether the working fork uses `craft-aep`, record its revision if present and preserve any changes to the reader and mappings. Use `crates/interchange/after-effects/` to map supported layers, masks, animation and effects into `crates/vfx/composition/`. Keep a temporary bridge for EffectCraft-only types. Test export separately. Native AE and OFX plug-in hosting stays in FX.
 
@@ -260,7 +267,7 @@ Check each shared control on native and WASM targets as it is introduced. Includ
 ## Where the UI stops
 
 - **Local session.** Keep selection, playhead, focus, open tabs, layout, zoom and drag previews local. A preview can be cancelled without changing the cut. A completed gesture proposes a change against stable placement IDs and the revisions the editor saw. Refresh from the editing library’s response. Explain refusals and preserve undo history.
-- **Shared project and editing libraries.** Keep Rune out of these libraries. Use the [Cadence model](docs/project-format.md#one-model-two-storage-options) for both the single document and modular directory. Drop `.fcproj`, `.fcmod` and whole-project undo. Keep [Save, Publish, Accept and Approve](docs/project-format.md#four-different-decisions) separate. On an uncertain save, retain the draft and verify the outcome before retrying.
+- **Shared project and editing libraries.** Keep Rune out of these libraries. Use the [Cadence model](docs/project-format.md#one-model-two-storage-options) for both the single document and modular directory. Keep `.fcproj` import in interchange. Exclude `.fcmod` and whole-project undo. Keep [Save, Publish, Accept and Approve](docs/project-format.md#four-different-decisions) separate. On an uncertain save, retain the draft and verify the outcome before retrying.
 - **Timing.** Use shared exact time for rational frame rates, drop-frame labels and audio samples. Rune Kit’s reviewed timeline uses whole frames. Replace its formatter or use a custom lane wherever the widget would round away an edit. Check a subframe offset and drop-frame boundary separately from the 24 fps example below.
 - **Media and rendering.** Both hosts use `suite-media` and `suite-playback` in `crates/media/` for source mapping, frame requests, scheduling and caching. Let the monitor present a compatible GPU surface without requiring a CPU pixel copy. Keep the [effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline) in `crates/rendering/` and decoder adapters in `crates/providers/`. Build editor effects and audio gradually.
 - **Parallel VFX work.** Keep Rune controls, viewer and workspace reusable by the [standalone FX app](docs/architecture-review.md#standalone-effects-application). FX owns the producer, the editor owns the native receiver and the shared libraries own their common interfaces. Verify playback from a retained render with FX closed.
