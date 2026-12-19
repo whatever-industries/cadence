@@ -52,7 +52,7 @@ Target native Rust and WebAssembly (WASM) from the first shared library review. 
 
 ### Repository transition
 
-Two people can start independently. The setup lead follows the [GitHub setup guide](docs/github-setup.md) to verify the new destination owner and prepare the repository map. The FX developer follows the [port plan](docs/vfx-port.md#minimal-initial-migration) to identify the working EffectCraft revision and immediate blockers. Repository creation and migration require separate authorization. Preserve the current history and uncommitted Rune work.
+Two people can start independently. The setup lead follows the [GitHub setup guide](docs/github-setup.md) to verify the new destination owner and prepare the repository map. The FX developer follows the [port plan](docs/vfx-port.md) to assess one shot. Repository creation and migration require separate authorization. Preserve the current history and uncommitted Rune work.
 
 1. **Establish the documentation home.** Move the design set together into `suite-docs`. Check relative links and point all three code repositories to the same roadmap and format. Keep build and release instructions beside the code.
 2. **Extract the shared workspace.** Move reusable time, settings, design, widgets, workspace controls, common assets and the standalone gallery to `suite-libs`. Check that the gallery and headless libraries work without the editor checkout. Record a known working commit.
@@ -257,13 +257,12 @@ Expand camera support after the first offline edit. Shared editorial can proceed
 
 ### Standalone effects application
 
-The [FX developer](HANDOFF.MD#vfx-developer) can check the existing checkout during design. Implementation requires approval. FX development can continue independently of shared interfaces, editor releases and browser work.
+The [FX developer](HANDOFF.MD#vfx-developer) can begin the assessment during design. The following implementation milestones depend on approval and the shared interfaces. The editor’s release and browser work can proceed independently.
 
-1. **Keep the initial migration minimal.** Preserve the existing EffectCraft workspace, egui, engine and `.ecproj` saves. Once the [smoke check](docs/vfx-port.md#minimal-initial-migration) passes, resume authorized development in place. Defer restructuring.
-2. **Plan the first shared workflow when needed.** Use the [pinned EffectCraft reference](docs/vfx-port.md#reference-and-scope) to trace a masked composite, review reuse terms and assign the affected parts to their owners. Sketch the Rune composition workspace and flag missing shared controls.
-3. **Keep one shot working in egui.** Capture reference frames and undo behaviour for an animated mask. Port independent pieces directly to their owners. Track coupled areas and their exit checks in the [migration inventory](docs/vfx-port.md#incremental-port). Publish a versioned render before requiring live links.
-4. **Move processing incrementally.** Adopt shared composition, media, FFmpeg, optional RAW and CPU/GPU services one operation at a time. Compare outputs and recovery against the reference. Keep new work in the intended module whenever safe.
-5. **Replace controls progressively.** Trial Rune controls against the same commands. Switch the default shell after essential authoring, save, reopen and publishing workflows pass. Remove temporary dependencies only when their last consumers have moved.
+1. **Assess the port.** Use the [pinned EffectCraft reference](docs/vfx-port.md#reference-and-scope) to trace a masked composite, review reuse terms and assign each part to a repository. Sketch the Rune composition workspace and flag missing shared controls.
+2. **Keep one shot working in egui.** Capture reference frames and undo behaviour for an animated mask. Port independent pieces directly to their owners. Track coupled areas and their exit checks in the [migration inventory](docs/vfx-port.md#incremental-port). Publish a versioned render before requiring live links.
+3. **Move processing incrementally.** Adopt shared composition, media, FFmpeg, optional RAW and CPU/GPU services one operation at a time. Compare outputs and recovery against the reference. Keep new work in the intended module whenever safe.
+4. **Replace controls progressively.** Trial Rune controls against the same commands. Switch the default shell after essential authoring, save, reopen and publishing workflows pass. Remove temporary dependencies only when their last consumers have moved.
 
 **Project naming check.** Repeat the [Cut naming checks](docs/project-format.md#naming-and-opening-projects) in Cadence FX with `Shot 042.cadfx`, the default folder `Shot 042_cadfx/` and the unsuffixed folder `Shot 042/`. Verify that both folder names open under either preference and that an ordinary folder ending in `_cadfx` is rejected.
 
