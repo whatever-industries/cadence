@@ -3,7 +3,7 @@
 | Assignment | Start here | First deliverable |
 | --- | --- | --- |
 | GitHub setup | [Repository setup lead](#repository-setup-lead) | Verified destination owner, four proposed URLs, visibility and access plan |
-| Standalone FX | [VFX developer](#vfx-developer) | EffectCraft port assessment, one shot trace and a Rune sketch |
+| Standalone FX | [VFX developer](#vfx-developer) | Confirm the working EffectCraft revision and smoke check, or identify the smallest blocker |
 | Editor | [Editor developer](#editor-developer) | FilmCraft interaction map and proposed Rune milestone |
 
 ## Repository setup lead
@@ -12,9 +12,11 @@ Follow the [GitHub setup guide](docs/github-setup.md). Use the planning checkout
 
 ## VFX developer
 
-Follow the [EffectCraft port plan](docs/vfx-port.md) and [shared ownership boundaries](docs/architecture-review.md#standalone-effects-application). Begin the read-only assessment independently of GitHub provisioning. Start FX with the current egui interface. The editor’s Rune-first translation applies to the editor alone.
+**Keep development moving in the current EffectCraft app.** Follow the [minimal initial migration](docs/vfx-port.md#minimal-initial-migration). Check the active revision, local changes and run instructions read-only. Preserve the existing workspace, dependencies, egui interface, engine and `.ecproj` workflow. GitHub setup can proceed independently. Obtain explicit maintainer approval before any migration, code changes or builds.
 
-Trace one masked shot through authoring, evaluation and publication. List what can move directly into `suite-libs` or `suite-vfx`, what must stay together temporarily and how to verify each move. Return the inventory, one proposed Rune panel, shared API needs and the smallest reversible implementation step. Continue new work in its intended home whenever safe. Keep one authoritative scene and undo history across the transition.
+**Finish setup as soon as the app works.** Confirm launch, a keyframe edit, undo and redo, preview, save a copy and reopen on one machine. Report the revision, run command, results and blockers. Continue authorized features and fixes in place. A working checkout may require no changes.
+
+**Later**, follow the [shared ownership boundaries](docs/architecture-review.md#standalone-effects-application) as each area becomes safe to move. Grow the inventory as you go. Defer the masked-shot trace and Rune sketch until planning the first shared workflow. Keep one authoritative scene and undo history. The Rune-first assignment below applies only to the editor.
 
 ## Editor developer
 
@@ -81,7 +83,7 @@ suite-editor/
 ├── packaging/
 └── tests/                        Editor interaction and host checks
 
-suite-vfx/
+suite-vfx/                       Future layout. Keep EffectCraft intact at first.
 ├── Cargo.toml                    Independent suite-libs pin
 ├── Cargo.lock
 ├── apps/desktop/                 Existing egui workflow, later Rune
