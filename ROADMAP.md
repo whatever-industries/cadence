@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Project format](docs/project-format.md) · [Worked example](docs/twelve-frame-change.md)
 
-**Cadence is the suite name.** **Cadence Cut** and **Cadence FX** are working labels for the video editor and standalone effects application. Each app may have its own name later. The editor remains the proposed first release. The [EffectCraft port assessment](docs/vfx-port.md) can proceed alongside editor design.
+**Cadence is the suite name.** **Cadence Cut** and **Cadence FX** are working labels for the video editor and standalone effects application. Each app may have its own name later. The editor remains the proposed first release. The [FX developer](docs/vfx-port.md) starts from the GPU-enhanced EffectCraft fork and brings its FilmCraft connector into the first integration work.
 
 **Proposed direction.** Start the FilmCraft fork with three parallel efforts. Translate the interface to Rune using Rune Kit and a [shared design system](docs/architecture-review.md#shared-design-system), develop the project format and build shared CPU/GPU media and rendering libraries. Design all three for desktop and browser use from the start. Prove the desktop edit first, then introduce [Cadence in the browser](#cadence-in-the-browser) for review, approvals and proxy editing.
 
@@ -20,7 +20,9 @@ FilmCraft 0.21.1 separates [editing, rendering and the desktop interface](https:
 | Change the media engine | Use FFmpeg and optional camera RAW decoders on desktop. Use WebCodecs for browser proxies. Both answer the same frame and audio requests. |
 | Replace | Retire both `.fcproj` and `.fcmod`. Build the single document and modular directory from the same Cadence model. Neither mode depends on FilmCraft storage, migrations or backward compatibility. |
 | Redesign | Replace the project and bin data model, save tracking, whole-project undo and redo, autosave and recovery. An editor undoing a trim must preserve another operator’s mix. |
-| Build gradually | Develop editor effects and audio in stages. Assess the [standalone EffectCraft port](#standalone-effects-application) in parallel. Keep upstream dependencies isolated in FX. Let the editor use a published composite before it can evaluate the original scene. |
+| Build gradually | Develop editor effects and audio in stages. Adapt the receiving side of the [FX connector](#cadence-link) alongside the editor. Keep FX authoring separate and support retained renders when live evaluation is unavailable. |
+
+**Connector scope.** Trace one frame through the working fork and FilmCraft immediately. Agree on a preview request using fictional inputs while the editor’s project format is designed. Test the native Rune monitor with that request when ready. Connecting FilmCraft’s editing engine follows the format design. The connector cannot dictate the editor’s project records or require its old UI.
 
 ## Shared libraries and editor choices
 
@@ -28,9 +30,9 @@ Start with [four repositories](docs/architecture-review.md#repository-layout). T
 
 | Repository | What lives there |
 | --- | --- |
-| `suite-libs` | Shared Rust workspace, reusable Rune controls, gallery, engine, providers, MCP server, shared assets, fixtures and tests |
-| `suite-editor` | Editor workspace with desktop, web and CLI hosts, editor panels, commands, workflows, integration tests, packaging and releases |
-| `suite-vfx` | Effects workspace with the compositor, layer and animation tools, FX workflows, temporary port adapter and independent packaging |
+| `suite-libs` | Shared Rust workspace including required Craft Libs crates, frame and link interfaces, GPU, rendering, cache, providers, Rune controls, gallery, MCP server, assets, fixtures and tests |
+| `suite-editor` | Desktop, web and CLI hosts, editor panels, commands, workflows, connector consumer, integration tests, packaging and releases |
+| `suite-vfx` | Independent enhanced fork, compositor, layer and animation tools, FX connector, AEP importer, native plug-in host, helpers and packaging |
 | `suite-docs` | This roadmap, the architecture and project format, design decisions, handoff, production exercises and component research |
 
 Shared paths below are relative to `suite-libs/`. Each application consumes the libraries at a reviewed Git revision and can ship independently.
@@ -41,7 +43,7 @@ Follow the [workspace naming convention](docs/architecture-review.md#workspace-n
 - **Media, playback and rendering.** Share source mapping in `crates/media/core/`, playback scheduling in `crates/media/playback/` and the [media cache](docs/architecture-review.md#shared-media-cache) in `crates/media/cache/`. Put the render backends in `crates/rendering/cpu/` and `crates/rendering/gpu/`, and platform decoders in `crates/providers/`. A future audio editor or render worker can use these libraries without starting the desktop editor.
 - **GPU infrastructure.** Put [device services](docs/architecture-review.md#gpu-infrastructure) in `crates/gpu/`, hardware codec adapters in `crates/providers/hardware/` and preview scheduling in `crates/media/preview/`. Share common shaders and image operations across applications while each host controls its own editing and delivery decisions.
 - **Effects, color and VFX.** Keep compatible frames GPU-resident through the [shared effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline). Reuse color transforms and image operations across the suite. Keep grades, composites and their acceptance decisions independently versioned.
-- **Cadence Link.** Plan [cross-project references](docs/project-format.md#cadence-link-references) from the start. Reserve `crates/core/links/`, `crates/rendering/graph/` and `crates/vfx/evaluation/` for the [shared resolver, graph and evaluator](docs/architecture-review.md#cadence-link). A rendered link should work before live FX evaluation is available.
+- **Cadence Link.** Test the existing connector early alongside [cross-project references](docs/project-format.md#cadence-link-references). Keep [resolution, evaluation and rendering](docs/architecture-review.md#cadence-link) separate. Retain a verified output for offline use even when live preview works.
 - **Interface.** Share the design system, controls, workspace, viewer and timeline in `crates/ui/`. Compose editor views in `suite-editor/crates/editor/`. Start with the [Rune gallery and shell](#shared-rune-views-and-desktop-controls).
 - **Language.** Start [suite-wide localization](docs/architecture-review.md#suite-wide-localization) with the Rune gallery. Share `crates/core/i18n/` and common catalogs across hosts. Keep editor messages in `suite-editor/assets/locales/`. Add optional spelling dictionaries when caption or transcript editing needs them.
 - **Cadence Component Manager.** Share [installation and inventory](docs/architecture-review.md#cadence-component-manager) in `crates/core/components/`, transfers in `crates/core/downloads/` and Rune views in `crates/ui/components/`. Use `assets/manifests/` for release descriptions. Introduce real downloads with [optional transcription](#optional-transcription).
@@ -52,12 +54,12 @@ Target native Rust and WebAssembly (WASM) from the first shared library review. 
 
 ### Repository transition
 
-Two people can start independently. The setup lead follows the [GitHub setup guide](docs/github-setup.md) to verify the new destination owner and prepare the repository map. The FX developer follows the [port plan](docs/vfx-port.md) to assess one shot. Repository creation and migration require separate authorization. Preserve the current history and uncommitted Rune work.
+Two people can start independently. The setup lead follows the [GitHub setup guide](docs/github-setup.md) to verify the new destination owner and prepare the repository map. The FX developer identifies the working revisions and prepares [one connector example](docs/vfx-port.md#first-joint-check). Repository creation and migration require separate authorization. Preserve the current history and uncommitted Rune work.
 
 1. **Establish the documentation home.** Move the design set together into `suite-docs`. Check relative links and point all three code repositories to the same roadmap and format. Keep build and release instructions beside the code.
 2. **Extract the shared workspace.** Move reusable time, settings, design, widgets, workspace controls, common assets and the standalone gallery to `suite-libs`. Check that the gallery and headless libraries work without the editor checkout. Record a known working commit.
 3. **Move the editor.** Put the shell and desktop and browser hosts in `suite-editor`. Pin the shared packages to that commit and record the lockfile. Verify a clean checkout without sibling paths. Compare transport, docking, shortcuts and the [picture-only trim](#first-trim-saved-from-rune) as each becomes available. Keep package renaming separate so migration faults are traceable.
-4. **Start FX alongside the editor.** Keep the existing egui workflow usable. Capture a reference shot, agree on composition and frame interfaces and adopt reviewed library revisions as dependencies become ready. Keep the FX workspace independent of the editor checkout.
+4. **Bring FX across in parallel with steps 2 and 3.** Preserve the enhanced fork, egui workflow and matching dependencies. Seed `suite-libs` with the required Craft Libs crates and record the first compatible pins for both sides of the connector. Keep FX independent of the editor checkout.
 5. **Prove an independent upgrade.** Follow the [cross-repository workflow](docs/architecture-review.md#changes-across-repositories) for one shared control change. Upgrade one application while the other stays pinned. Check both, including the web editor, and record compatibility and rollback before retiring the old layout.
 
 Defer service and resource repositories until they have independent deployment or publishing needs.
@@ -159,7 +161,9 @@ Use the [starter workspace](docs/architecture-review.md#first-rune-workspace) an
 
 ### Shared CPU/GPU media and rendering
 
-Start with the portable frame contract and measurements. Prove one accelerated path before splitting out more backends. Cross-process sharing can wait for [live linking](#cadence-link).
+Start with the portable frame contract and measurements. Prove one accelerated path before splitting out more backends.
+
+- [ ] Trace the fork’s [existing connector](docs/vfx-port.md#first-joint-check) before choosing a new GPU transport. Record devices, process boundaries, copies, synchronization and fallback. Test the existing cache and EXR reader against one shared shot before commissioning replacements.
 
 - [ ] Implement the [shared frame and audio requests](docs/architecture-review.md#shared-cpugpu-media-and-rendering) independently of Rune and project storage. Use a small FFmpeg source and a CPU reference render to check frame selection, audio timing and color.
 - [ ] Share numbered frames, known color patches and sample impulses between decoder and renderer checks. Move repeated fixture preparation to `tools/media-testkit/`. Record unavailable providers as untested.
@@ -257,12 +261,12 @@ Expand camera support after the first offline edit. Shared editorial can proceed
 
 ### Standalone effects application
 
-The [FX developer](HANDOFF.MD#vfx-developer) can begin the assessment during design. The following implementation milestones depend on approval and the shared interfaces. The editor’s release and browser work can proceed independently.
+**Starts alongside editor planning.** The [FX lead](HANDOFF.MD#vfx-developer) chooses the working revision of the GPU-enhanced EffectCraft fork. After authorized import, maintain it independently. Preserve history and notices. There is no ongoing upstream synchronization or compatibility requirement. The following are planned checks. The fork’s capabilities are developer-reported.
 
-1. **Assess the port.** Use the [pinned EffectCraft reference](docs/vfx-port.md#reference-and-scope) to trace a masked composite, review reuse terms and assign each part to a repository. Sketch the Rune composition workspace and flag missing shared controls.
-2. **Keep one shot working in egui.** Capture reference frames and undo behaviour for an animated mask. Port independent pieces directly to their owners. Track coupled areas and their exit checks in the [migration inventory](docs/vfx-port.md#incremental-port). Publish a versioned render before requiring live links.
-3. **Move processing incrementally.** Adopt shared composition, media, FFmpeg, optional RAW and CPU/GPU services one operation at a time. Compare outputs and recovery against the reference. Keep new work in the intended module whenever safe.
-4. **Replace controls progressively.** Trial Rune controls against the same commands. Switch the default shell after essential authoring, save, reopen and publishing workflows pass. Remove temporary dependencies only when their last consumers have moved.
+1. **Preserve the working app.** Record the [matching revisions](docs/vfx-port.md#reference-and-scope), build features and permitted components. Keep egui, the scene reader, cache, EXR support, AEP import, plug-in handling and helper bridges available as development continues.
+2. **Trace one shared shot.** Compare a masked EXR composite in FX and FilmCraft. Give the editor lead the frame request, expected result and an explanation of how the GPU resource reaches the consumer. Test the Rune route separately.
+3. **Share proven operations.** Follow the [incremental port](docs/vfx-port.md#incremental-port). Move GPU, cache, EXR and rendering work to shared owners where practical. Integrate FFmpeg and optional camera RAW providers incrementally. Test a failed helper, unavailable effect and missing provider.
+4. **Evolve authoring and storage independently.** Trial Rune panels against the same commands. Test scene conversion on copies. Compare authoring, timing, save, reopen and publication before switching each default.
 
 **Project naming check.** Repeat the [Cut naming checks](docs/project-format.md#naming-and-opening-projects) in Cadence FX with `Shot 042.cadfx`, the default folder `Shot 042_cadfx/` and the unsuffixed folder `Shot 042/`. Verify that both folder names open under either preference and that an ordinary folder ending in `_cadfx` is rejected.
 
@@ -270,7 +274,9 @@ The [FX developer](HANDOFF.MD#vfx-developer) can begin the assessment during des
 
 ### Cadence Link
 
-Design links during stage 2 and exercise the [Rune interaction](HANDOFF.MD#cadence-link-in-rune) with fictional data in stage 3. Add the remaining capabilities as the FX port and renderer mature. The first Cut release stays independent of FX.
+**First integration.** Start the [connector comparison](docs/vfx-port.md#first-joint-check) during format design and exercise the [Rune interaction](HANDOFF.MD#cadence-link-in-rune) with a known frame. Seek, supersede a request and disconnect mid-frame. Record which paths actually work. The first Cut release must still open and play retained results without FX.
+
+**Production checks.** These six capabilities can progress in parallel. Early live preview does not establish native evaluation with FX closed or authorize replacing a published result.
 
 1. **References.** Resolve a composition by identity across renames and both storage modes. Reject a cycle before changing the timeline.
 2. **Rendered links.** Import a published output, send selected clips to FX and reopen the source composition. Test reversible replacement, a missing FX installation and acceptance for one placement.
@@ -279,7 +285,7 @@ Design links during stage 2 and exercise the [Rune interaction](HANDOFF.MD#caden
 5. **Live updates.** Connect an FX session. Test live, saved, published and pinned policies independently of playback mode. Drop the session mid-edit, reconnect and reject late frames. Preserve the accepted cut and earlier reviews.
 6. **Distributed rendering.** Give a worker frozen inputs and a browser a mapped proxy. Reopen after another FX save and verify the worker, browser and desktop still identify the requested revision.
 
-**Optional experiment during live updates.** Compare [same-machine GPU sharing](docs/architecture-review.md#cadence-link) with local evaluation and a retained render. Seek repeatedly, export twice and return to the paused frame. Measure reply delay, synchronization, copies and presentation separately. Disconnect FX with a frame in flight and confirm that a late reply cannot replace the accepted version. Keep the other link modes usable without this transport.
+**Transport choice.** If the connector already uses [same-machine GPU sharing](docs/architecture-review.md#cadence-link), measure it from the first comparison. Introduce a new transport only for a demonstrated need. Compare with local evaluation and a retained render as they become available. Seek repeatedly, export twice and return to the paused frame. Measure reply delay, synchronization, copies and presentation separately.
 
 ### Cadence in the browser
 

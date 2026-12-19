@@ -1,6 +1,6 @@
 # Cadence
 
-**Cadence is a proposed post-production suite.** Its first application would be a nonlinear video editor for picture, sound, color, visual effects and captions. The working names are **Cadence Cut** for the editor and **Cadence FX** for the standalone effects application. The [EffectCraft port assessment](docs/vfx-port.md) can proceed alongside editor planning.
+**Cadence is a proposed post-production suite.** Its first application would be a nonlinear video editor for picture, sound, color, visual effects and captions. The working names are **Cadence Cut** for the editor and **Cadence FX** for the standalone effects application. The [FX developer handoff](docs/vfx-port.md) starts with the enhanced EffectCraft fork and its existing editor connector.
 
 Imagine cutting a scene while the sound editor mixes yesterday’s version. You shorten a shot by twelve frames. The mixer can see what changed, audition the new timing and keep working against the old cut until the new mix is ready. Yesterday’s approval still points to exactly what went to review. If an input goes missing, the project tells you which one.
 

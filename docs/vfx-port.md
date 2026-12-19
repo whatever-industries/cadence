@@ -1,51 +1,85 @@
-# EffectCraft port plan
+# FX developer handoff · EffectCraft and the editor connector
 
-**First assignment for the VFX developer** — trace one masked composite from authoring to a published image. Return a written port assessment and a Rune workspace sketch. Work can begin from these notes and the public upstream source while [GitHub setup](github-setup.md) proceeds. Read [AGENTS.md](../AGENTS.md) and the [VFX handoff](../HANDOFF.MD#vfx-developer) at the same revision. Implementation requires separate maintainer approval.
+**Start from your GPU-enhanced EffectCraft fork.** Choose the working revision you trust, including the matching FilmCraft connector, Craft Libs crates and the private improvements cleared for this project. Keep developing features in the working app. You own the compositing workflow and the FX side of the connection. Propose the shared GPU, cache and rendering interfaces with the editor and library maintainers.
+
+**First deliverable.** Give the editor lead one reproducible shot and the smallest frame request that renders it. Include the matching source revisions, expected image and any missing dependencies. A short note with a diagram or trace is enough. Reuse existing evidence where available. A full inventory, Rune redesign and crate reorganization can wait.
 
 ## Reference and scope
 
-**Source review · 18 December 2026.** Start with [EffectCraft 0.26.0](https://github.com/storytold/effectcraft/tree/56000ebcb5f65f50213d9120d8b5554f0d43403c) at `56000ebcb5f65f50213d9120d8b5554f0d43403c`. Use the [workspace manifest](https://github.com/storytold/effectcraft/blob/56000ebcb5f65f50213d9120d8b5554f0d43403c/Cargo.toml), [layer map](https://github.com/storytold/effectcraft/blob/56000ebcb5f65f50213d9120d8b5554f0d43403c/docs/architecture.md) and [NOTICE](https://github.com/storytold/effectcraft/blob/56000ebcb5f65f50213d9120d8b5554f0d43403c/NOTICE). The following are candidate boundaries from source review. No port or performance result is claimed.
+**Decision · 18 December 2026.** The chosen fork becomes the independent FX codebase after authorized import. Keep its history, attribution, notices and a recoverable source revision. There is no ongoing upstream synchronization or compatibility target. Preserve the existing egui workflow, workspace, lockfile and project reader while they support active work. Use the suite’s role-based paths below regardless of display names.
 
-| Upstream area | What to trace | Proposed destination |
-| --- | --- | --- |
-| `ui-egui`, `engine` | Selection, mask handles, keyframe edits, undo, invalidation and viewer refresh | Keep egui working first. Move authoring commands to the FX workspace and replace controls gradually using Rune. Keep window and selection state local. |
-| `project`, `keyframe`, `path`, `expr` | Layer order, interpolation, mask coordinates and expression inputs | Evaluate portable operations for `suite-libs/crates/vfx/`. Keep the graph editor and expression authoring in FX. Map scenes to the suite format. |
-| `render`, `effects`, `gpu`, `color` | Effect order, matte edges, alpha, color transforms and CPU fallback | Share proven operations through `suite-libs/crates/rendering/` and `crates/gpu/`. Isolate temporary upstream processing in `suite-vfx/crates/effectcraft/`. |
-| `media`, `export` | Source time, plate decoding, output coverage and missing dependencies | Use shared playback, cache, FFmpeg and optional RAW providers. FX owns render queue controls and publishing choices. |
+**Reported by the FX lead.** The fork includes GPU rendering into FilmCraft, revised caching, EXR work, AEP import, plug-in handling and helper bridges. Confirm which paths work in the selected revision, on which machines, and which are still experiments. GPU residency, process boundaries, plug-in coverage and performance in the new editor remain unverified.
+
+**Scope of this handoff.** Start with the existing work and the requested plan. Preserve local changes. For any import, confirm the approved destination, visibility and rights for the selected history, code, assets, SDKs and helpers first. Keep restricted material and private source details in the authorized workspace. Repository creation, migration and publication need separate authorization.
+
+## Who owns what
+
+| Destination | Bring across or coordinate |
+| --- | --- |
+| `suite-vfx` · FX lead | The working fork, authoring, scene writer, animation, mask tools, AEP importer, render queue and FX end of the connector. Retain the native plug-in host and external helpers here initially. |
+| `suite-libs` · shared maintainers with FX lead | Seed with the connected Craft Libs crates required by the working configuration, including their transitive dependencies. Share link and frame contracts, GPU resources, cache, EXR handling and rendering operations as their behavior is verified. |
+| `suite-editor` · editor lead | Bring over the receiving side of the FilmCraft connector. Map placement time to FX time, request and present frames in Rune, handle cancellation, replacement, undo and export. Keep the editor’s format independent of FilmCraft. |
+| `suite-docs` · both leads | Record agreed interfaces, ownership, compatibility checks, supported paths and open questions. Put build instructions and the cleared test shot beside the code that runs them. |
+
+Both apps pin reviewed `suite-libs` revisions independently. Neither app imports the other’s workspace. A native renderer can run behind the existing connector while shared pieces move. Keep the browser on portable records and mapped proxies. Leave native plug-ins, device handles and SDK dependencies out of its build.
+
+### Where to put new work
+
+Use these destinations in your plan. Start with modules where practical and create folders only as needed.
+
+```text
+suite-vfx/
+  apps/desktop/              Existing egui host, later Rune
+  crates/compositor/         Authoring and artist tools
+  crates/link/               FX side of the connector
+  crates/import/             AEP scene import
+  crates/plugins/            Native plug-in host
+  helpers/                   External renderer and plug-in processes
+suite-libs/
+  ports/craft-libs/          Optional home for crates that must move together
+  crates/core/links/         Project, composition, output and revision resolution
+  crates/media/frame/        Frame description and interpretation
+  crates/media/cache/        Reusable cache logic
+  crates/providers/exr/      EXR access once shared
+  crates/gpu/                Device, surface lifetime, synchronization and transfers
+  crates/rendering/          Graph, color, CPU and GPU execution
+  crates/vfx/                Portable composition and evaluation
+suite-editor/
+  apps/desktop/              Native receiver for the connector
+  crates/editor/src/         Timeline mapping, commands and Rune monitor
+suite-docs/
+  docs/                      Shared decisions and comparison cases
+```
+
+## First joint check
+
+1. **FX lead** — choose a small cleared shot with a feathered, animated mask over an EXR plate. Record how to open and render it, the dependency revisions and features, and any required providers. Compare the same frame in standalone FX and the existing FilmCraft connection. Record the expected channels, alpha, working color space and output transform. If a path cannot run, say which step is missing.
+2. **FX and library leads** — trace the actual route from composition to displayed image. Identify the process, device and owner at each step. Show how the consumer waits for readiness, releases the frame and cancels stale work. Separate CPU uploads and readbacks from GPU copies. Mark unmeasured transfers unknown. Keep the existing transport where it works.
+3. **Editor lead** — agree on the request and reply below. Use the same shot and reference image to exercise an in-memory preview in the native Rune monitor when ready. The editor can design its own project records in parallel. Connecting FilmCraft’s editing engine follows that design. A successful FilmCraft demonstration alone does not establish Rune integration.
+4. **Together** — compare the same source frame at matched quality and transform. Check the mask edge, alpha, color, frame order and a backwards seek. Record tolerances and mismatches. Drop the session with a frame in flight. A late result must never replace a newer frame. Offer a retained render matching the accepted revision if available, otherwise report exactly what is missing.
+
+### What crosses the connector
+
+| Exchange | Minimum information to agree on |
+| --- | --- |
+| Request | Project, composition and output IDs, resolved revision or explicitly temporary preview, exact time and rate, dimensions, channels, color, alpha and quality. Include a request ID and session generation. |
+| Reply | Echo the request identity and generation, identify the result actually rendered, and describe the pixels. Supply a compatible surface with readiness and release rules, CPU pixels or an explicit reason the request cannot be served. |
+| Change or disconnect | Identify affected ranges, supersede old requests and release their resources safely. Invalidate dependent cached frames. Keep preview changes separate from acceptance and export. |
+
+**Paper example.** In picture 21, sequence frame 84 maps to shot B source frame 500. The feature and trailer both use composite 3. Preview composite 4 in the feature, interrupt the connection, then reconnect. The editor may accept a complete 4 for the feature alone. The trailer stays on 3. Undo restores the feature’s earlier choice without undoing the artist’s work. A second operator can reopen Review A on 3 and Review B on 4 with FX closed using retained outputs. A cache entry alone is insufficient.
 
 ## Incremental port
 
-**Keep the existing interface usable.** Begin with the pinned EffectCraft desktop behaviour as the reference. After implementation approval, preserve a runnable egui path while moving code into the [four-repository layout](architecture-review.md#repository-layout). The FX developer can make progress before a Rune compositor or the full shared renderer exists.
+- **Preserve the baseline.** Retain coupled modules together until a move is useful. Keep existing crate names and paths where practical. Preserve one writer and undo history for each scene. Keep ordinary development moving while the four repositories are prepared.
+- **Share one operation at a time.** Start with the existing frame path. Compare the fork’s cache against the needs of playback, previews, thumbnails and filmstrips before building a second cache. Identify what the EXR reader preserves or drops. Compare output before and after each move and keep a rollback revision.
+- **Keep extensions optional.** For AE and OFX plug-ins and external 3D or splat renderers, distinguish working routes from planned ones. Record provider identity, version, parameters and missing-provider behavior. Test a failed helper. Keep the source intact and block an incomplete final render. AEP project import is a separate capability.
+- **Migrate UI and storage separately.** Keep egui usable while replacing individual panels with Rune. Test conversion on copies of working scenes. Check timing, layers, expressions, effects, undo and reopen using both a single document and a folder project. The current examples are `Shot 042.cadfx` and `Shot 042_cadfx/`. Preserve original scenes and flag unsupported content.
 
-| Decision for each area | Placement |
-| --- | --- |
-| A self-contained operation is also needed by the editor or headless renderer | Port it directly to the appropriate `suite-libs` module with tests. Examples include interpolation, mask evaluation and portable composition records. |
-| A feature controls how an artist works | Put it in `suite-vfx`. Examples include layer selection, graph editing, inspector controls and render queue workflows. Keep toolkit-specific drawing separate from commands. |
-| Moving one piece would break a working dependency chain | Preserve that group under `suite-vfx/ports/effectcraft/` with its source layout where useful. Expose a narrow interface through `crates/effectcraft/`. Record the dependency that blocks moving it and the test that will release it. |
-| No current workflow needs the feature | Record it as deferred. Preserve information needed to reopen affected shots and warn when evaluation is unavailable. |
+## What to send back
 
-**Rules for ongoing work**
+- Which revisions belong together, which features work today and which pieces need separate access?
+- How does one frame reach FilmCraft today, and which call should the Rune editor implement first?
+- Which connected crates must move together, which can become shared immediately, and what should remain in FX?
+- What did the shot comparison show, what remains untested, and what one decision or change do you need from the editor team?
 
-1. Keep an inventory in `suite-vfx/docs/` with upstream path and revision, current owner, intended destination, dependencies, local changes, comparison case and retirement condition. Choose one authoritative implementation per operation. Keep the upstream reference pinned for comparison.
-2. Put new work in its intended home whenever practical. A blocking bug can be fixed in retained code with a regression case. Record that patch so it travels with the eventual move. Avoid a second copy of a shared engine or a permanent stream of features inside the adapter.
-3. Change one boundary at a time. For example, keep the existing graph editor while moving interpolation into a shared library. Compare held, eased and subframe values. Only then replace the graph controls. If results differ, retain the working implementation and record which case failed.
-4. Keep a single scene writer and undo history. While the original document model owns a shot, use a separate copy for migration trials. Treat `.ecproj` as a source format. Write `.cadfx` only through the suite format after conversion checks. Preserve originals, report unsupported features and refuse a lossy overwrite.
-5. Trial Rune panels independently using recorded inputs or a separate read-only comparison session. Keep egui as the usable default until Rune covers the agreed workflows. Check loading, playback, mask editing, trimming layers, keyframes, shortcuts, undo, reopen and publishing. Avoid requiring both toolkits to draw inside a single window.
-6. Switch a workflow only when timing, alpha, color, interaction and recovery checks pass. Keep a reversible route to the last good version for compatible documents. Remove a retained module after its consumers have moved and its behaviour is covered. Track any older shots that still require the earlier runtime.
-
-## First handoff
-
-1. **Inventory the port.** For each relevant area record the pinned source path and symbol, dependencies, proposed owner, reuse or rewrite recommendation, evidence and unknowns. Inspect notices for code, assets, fonts, third-party dependencies and branding separately. Keep upstream branding out of the proposed UI.
-2. **Trace one interaction.** Sketch a fictional plate, replacement layer and animated feathered mask. Move one mask point at a keyframe. Follow pointer and keyboard input through the edit, undo, invalidation, CPU rendering, GPU processing where supported and export. Call out any step that source inspection cannot establish.
-3. **Map the current interface.** Show the project bin, composition viewer, layer timeline, graph editor, properties, effects browser and render queue. Mark which panels stay in egui initially. Sketch one future Rune panel, including focus, cancellation and delayed-preview states. Identify shared controls and any FX-specific gaps.
-4. **Deliver a dependency list.** Identify the smallest shared frame, composition, timing and UI interfaces needed for the shot. Give each one an owner and a test case. Report gaps to the shared-library maintainer. Avoid duplicating the editor’s engine or requiring its source checkout.
-
-Return the assessment, sketch, open questions and one proposed implementation step with acceptance checks. Keep observed upstream behaviour separate from proposed Cadence behaviour. No fork, upstream comments, code, build, dependency changes or real media are needed for this pass.
-
-## First shot after approval
-
-Follow the [FX ownership map](architecture-review.md#standalone-effects-application) and [roadmap](../ROADMAP.md#standalone-effects-application). First reproduce the masked shot in the existing egui interface and capture reference frames, settings and dependencies. Repeat after each move. Once suite storage is ready, test `Shot 042.cadfx` and the equivalent `Shot 042_cadfx/` folder, including reopening an unsuffixed valid folder. Verify that project, composition and output identities survive a move.
-
-**Paper exercise.** In the [twelve-frame change](twelve-frame-change.md#editorial-shortens-the-street-shot), picture 21 maps sequence frame 84 to B source frame 500. Publish composite 4 for that shot while Review A keeps composite 3. Record input revisions, range, handles, time mapping, alpha, working color space and render identity. Interrupt publication once. The editor must keep its previous selection until it accepts a complete replacement for that placement. A second operator must be able to play the retained result with FX closed.
-
-Compare mask edges, frame order, color and alpha against the reference before migrating each operation. Report CPU transfers, device copies and unsupported effects. Advance through [rendered, cached, native and live links](../ROADMAP.md#cadence-link) as each path proves correct. Cross-process GPU sharing is optional.
+See the [ownership map](architecture-review.md#standalone-effects-application), [Link architecture](architecture-review.md#cadence-link), [project rules](project-format.md#cadence-link-references), [roadmap](../ROADMAP.md#cadence-link) and [repository setup guide](github-setup.md). The proposed folders describe destinations. The FX lead chooses the least disruptive migration sequence within these boundaries.

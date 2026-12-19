@@ -21,9 +21,9 @@ Replace `<owner>` with the confirmed personal account or organization. Return th
 | Target | First contents after separate migration approval |
 | --- | --- |
 | `<owner>/suite-docs` | Overview, roadmap, handoff, design decisions, project format, production exercises and these two onboarding guides. Preserve relative links. |
-| `<owner>/suite-libs` | Shared Rust workspace, engine, project and composition records, Rune controls, gallery, common assets, fixtures and tooling. |
-| `<owner>/suite-editor` | Editor desktop, browser and CLI hosts, editor-specific panels, commands, tests and release packaging. |
-| `<owner>/suite-vfx` | Separate FX workspace for authoring, compositor panels, timelines, workflows and packaging. Start with the [EffectCraft assessment](vfx-port.md). |
+| `<owner>/suite-libs` | Shared Rust workspace including the required Craft Libs crates, frame and link interfaces, engine, project and composition records, Rune controls, gallery, common assets, fixtures and tooling. |
+| `<owner>/suite-editor` | Editor desktop, browser and CLI hosts, native connector receiver, editor-specific panels, commands, tests and release packaging. |
+| `<owner>/suite-vfx` | The FX lead’s approved enhanced fork, compositor, connector endpoint, importer and cleared native helpers. Follow the [FX developer handoff](vfx-port.md). |
 
 ## 3. Create only the approved destinations
 
@@ -33,6 +33,6 @@ Verify the owner, visibility and URL of each destination independently. Empty re
 
 ## 4. Plan the handoff
 
-Once migration is approved, preserve a recoverable source revision and review the files and history selected for each destination. Exclude credentials, local settings, production footage, caches, build products and restricted assets. Retain applicable notices. Use separate checkouts, review the push destination before each write and preserve existing history without force-pushing.
+Once migration is approved, preserve a recoverable source revision and review the files and history selected for each destination. Exclude credentials, local settings, production footage, caches, build products and restricted assets. Retain applicable notices. Use separate checkouts, review the push destination before each write and preserve existing history without force-pushing. Confirm the FX, connector and Craft Libs revisions together. Check history for private material and restricted SDKs before transfer. Keep a record of permitted components in the authorized workspace.
 
 Publish the documentation first and give the FX developer its new guide URL. Record the first reviewed `suite-libs` commit available to both apps. The FX team can preserve its working egui baseline while adopting each shared library. Each app pins its own library revision and lockfile. Follow the [upgrade checks](architecture-review.md#changes-across-repositories). Report the source-to-destination commit mapping and remaining gaps before considering retirement of the original checkout.

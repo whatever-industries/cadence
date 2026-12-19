@@ -3,7 +3,7 @@
 | Assignment | Start here | First deliverable |
 | --- | --- | --- |
 | GitHub setup | [Repository setup lead](#repository-setup-lead) | Verified destination owner, four proposed URLs, visibility and access plan |
-| Standalone FX | [VFX developer](#vfx-developer) | EffectCraft port assessment, one shot trace and a Rune sketch |
+| Standalone FX | [VFX developer](#vfx-developer) | Working fork and connector revisions, one reference shot and a frame request for the editor |
 | Editor | [Editor developer](#editor-developer) | Current Rune progress, next scoped change and verification results for implementation work |
 
 ## Repository setup lead
@@ -12,9 +12,9 @@ Follow the [GitHub setup guide](docs/github-setup.md). Use the planning checkout
 
 ## VFX developer
 
-Follow the [EffectCraft port plan](docs/vfx-port.md) and [shared ownership boundaries](docs/architecture-review.md#standalone-effects-application). Begin the read-only assessment independently of GitHub provisioning. Start FX with the current egui interface. The editor’s Rune-first translation applies to the editor alone.
+Start with the [FX developer handoff](docs/vfx-port.md). Use your GPU-enhanced EffectCraft fork and matching FilmCraft connector. Keep the egui authoring workflow and existing scene format usable. Choose the migration order within the [shared ownership boundaries](docs/architecture-review.md#standalone-effects-application). After authorized import the fork evolves independently. No upstream sync or initial Rune rewrite is planned.
 
-Trace one masked shot through authoring, evaluation and publication. List what can move directly into `suite-libs` or `suite-vfx`, what must stay together temporarily and how to verify each move. Return the inventory, one proposed Rune panel, shared API needs and the smallest reversible implementation step. Continue new work in its intended home whenever safe. Keep one authoritative scene and undo history across the transition.
+Give the editor lead [one reproducible frame](docs/vfx-port.md#first-joint-check) from a masked EXR shot. Identify the matching Craft Libs crates, renderer and connector revisions. Explain the actual device, process, copies and release rules. Record verified results and unknowns separately. Propose which GPU, cache, EXR and rendering operations move into `suite-libs` first. Keep native authoring, AEP import and plug-in helpers in FX initially.
 
 ## Editor developer
 
@@ -57,13 +57,18 @@ suite-libs/
 ├── Cargo.lock
 ├── apps/gallery/                 Standalone shared controls
 ├── crates/
-│   ├── core/                     time/, settings/ and i18n/
-│   ├── media/cache/              Add with real media
+│   ├── core/                     time/, settings/, i18n/ and links/
+│   ├── media/                    Frame descriptions and shared cache
+│   ├── gpu/                      Device, surfaces and synchronization
+│   ├── rendering/                Shared graph and image operations
+│   ├── vfx/                      Portable composition and evaluation
+│   ├── providers/exr/            Once reader behavior is verified
 │   └── ui/
 │       ├── design/               Theme, typography, spacing and icons
 │       ├── widgets/              Shared Rune Kit and custom controls
 │       ├── workspace/            Docking, tabs, focus and layouts
 │       └── components/           Component Manager views when needed
+├── ports/craft-libs/             If connected crates need isolation
 ├── assets/                       fonts/, icons/ and locales/en/common.ftl
 ├── fixtures/ui/                  Fictional control states
 └── tests/                        Shared contracts and examples
@@ -72,7 +77,7 @@ suite-editor/
 ├── Cargo.toml                    Pins one suite-libs revision
 ├── Cargo.lock
 ├── apps/
-│   ├── desktop/                  Native editor
+│   ├── desktop/                  Native editor and Link receiver
 │   ├── web/                      Browser editor and review
 │   └── cli/                      Later headless editor operations
 ├── crates/editor/src/            Shell, panels, bindings and workflows
@@ -86,8 +91,12 @@ suite-vfx/
 ├── Cargo.lock
 ├── apps/desktop/                 Existing egui workflow, later Rune
 ├── crates/compositor/src/        Layer timeline, graph and properties
+├── crates/link/                  FX connector endpoint
+├── crates/import/                AEP scene importer
+├── crates/plugins/               Native host and helper clients
+├── helpers/                      Optional native processes
 ├── crates/effectcraft/           Optional isolated port adapter
-├── ports/effectcraft/            Coupled code awaiting safe extraction
+├── ports/effectcraft/            Optional isolation for coupled modules
 ├── assets/                       Product assets and compositor messages
 ├── fixtures/                     Cleared plates and expected frames
 ├── packaging/
@@ -160,13 +169,13 @@ Keep the initial gallery and editor work small. Use the [full scaffold](docs/arc
 
 Prefer portable Rust for link resolution, timing and shared command logic. Keep SDKs and native library bindings in host adapters. The [component comparison](docs/component-review.md) lists research candidates. It does not select dependencies for the Rune workspace.
 
-Plan the [Cut and FX workflow](docs/architecture-review.md#cadence-link) with fictional data before connecting a renderer. Reuse the project picker for `.cadfx` documents and valid FX folders with or without `_cadfx`. Let the operator choose a composition and output. Include **Import FX Composition**, **Send to Cadence FX**, **Edit in Cadence FX** and **Restore Original Clips** in the interaction map.
+Agree on the [first frame request](docs/vfx-port.md#what-crosses-the-connector) with the FX lead while designing the [Cut and FX workflow](docs/architecture-review.md#cadence-link). Use a fictional placement in memory. Test the native receiver against the same reference frame as FilmCraft when ready. Keep the editing engine separate until the editor’s project format is designed. Reuse the project picker for `.cadfx` documents and valid FX folders with or without `_cadfx`. Let the operator choose a composition and output. Include **Import FX Composition**, **Send to Cadence FX**, **Edit in Cadence FX** and **Restore Original Clips** in the interaction map.
 
 - In the bin, timeline and inspector, show the linked composition, selected revision, available update and missing dependencies. Offer compare, accept for this placement, relink and reveal source. A cancelled send leaves the original edit intact.
 - Keep **Update policy** (Pinned, Latest published, Latest saved, Live) separate from **Playback mode** (Auto, Live evaluation, Cached, Rendered). Show the actual representation, quality and connection state. Explain when FX is needed to edit a scene but a retained render can still play.
 - Treat local GPU sharing as an optional transport. Simulate a disconnected effects process and a delayed frame from the previous session. Keep the selected revision fixed, mark stale previews and offer a matching retained render where available.
 - Sketch [shot B in two cuts](docs/project-format.md#cadence-link-references), a stale preview after disconnect, an unsupported operation and a circular reference. Ensure a keyboard user can inspect both versions and accept one without changing the other cut.
-- The planned `crates/core/links/` resolves identity and revisions. `crates/vfx/evaluation/` supplies operations to `crates/rendering/graph/`. Keep the Rune panel independent of these implementations and the EffectCraft port. Follow the [six stages](ROADMAP.md#cadence-link) as services become available.
+- The planned `crates/core/links/` resolves identity and revisions. `crates/vfx/evaluation/` supplies operations to `crates/rendering/graph/`. Keep the Rune panel independent of these implementations and the EffectCraft port. Check the [six Link capabilities](ROADMAP.md#cadence-link) independently.
 
 ## Component Manager in Rune
 
@@ -222,7 +231,7 @@ Check each shared control on native and WASM targets as it is introduced. Includ
 - **Shared project and editing libraries.** Keep Rune out of these libraries. Use the [Cadence model](docs/project-format.md#one-model-two-storage-options) for both the single document and modular directory. Drop `.fcproj`, `.fcmod` and whole-project undo. Keep [Save, Publish, Accept and Approve](docs/project-format.md#four-different-decisions) separate. On an uncertain save, retain the draft and verify the outcome before retrying.
 - **Timing.** Use shared exact time for rational frame rates, drop-frame labels and audio samples. Rune Kit’s reviewed timeline uses whole frames. Replace its formatter or use a custom lane wherever the widget would round away an edit. Check a subframe offset and drop-frame boundary separately from the 24 fps example below.
 - **Media and rendering.** Both hosts use `suite-media` and `suite-playback` in `crates/media/` for source mapping, frame requests, scheduling and caching. Let the monitor present a compatible GPU surface without requiring a CPU pixel copy. Keep the [effects pipeline](docs/architecture-review.md#shared-gpu-effects-pipeline) in `crates/rendering/` and decoder adapters in `crates/providers/`. Build editor effects and audio gradually.
-- **Parallel VFX work.** Keep Rune controls, viewer and workspace reusable by the [standalone EffectCraft port](docs/architecture-review.md#standalone-effects-application). The editor can display a published composite with FX closed. Keep the port and temporary adapter in the FX assignment.
+- **Parallel VFX work.** Keep Rune controls, viewer and workspace reusable by the [standalone FX app](docs/architecture-review.md#standalone-effects-application). FX owns the producer, the editor owns the native receiver and the shared libraries own their common interfaces. Verify playback from a retained render with FX closed.
 - **Browser.** Share Rune views and portable Rust logic compiled to WASM. Isolate browser input, storage, WebCodecs proxies and audio output. Prove the desktop edit first. The [browser milestones](ROADMAP.md#cadence-in-the-browser) progress from playback through review and approvals to proxy editing. Preserve original source coordinates across representations.
 
 ## First interaction to prove

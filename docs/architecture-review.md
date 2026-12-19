@@ -209,7 +209,9 @@ suite-libs/
 │       ├── braw/
 │       ├── red/
 │       ├── arri/                 Optional ARRI integration
-│       └── sony/                 Optional Sony integration
+│       ├── sony/                 Optional Sony integration
+│       └── exr/                  Shared EXR access when verified
+├── ports/craft-libs/             Connected crates if isolation is useful
 ├── assets/
 │   ├── icons/
 │   ├── fonts/
@@ -249,7 +251,7 @@ suite-editor/
 ├── README.md
 ├── AGENTS.md
 ├── apps/
-│   ├── desktop/                  Native shell and OS integration
+│   ├── desktop/                  Native shell, OS integration and Link receiver
 │   ├── web/                      Browser editing, review and approvals
 │   └── cli/                      Editor inspection and rendering
 ├── crates/
@@ -288,8 +290,12 @@ suite-vfx/
 │   ├── properties/               Inspector and parameter editing
 │   ├── commands/                 UI bindings and command availability
 │   ├── workflows/                Authoring, publishing and handoff
-│   └── effectcraft/              Temporary adapter to retained code
-├── ports/effectcraft/            Only tightly coupled upstream areas
+│   ├── link/                     FX endpoint for frame requests
+│   ├── plugins/                  Native hosting and helper clients
+│   ├── import/                   AEP translation into editable scenes
+│   └── effectcraft/              Optional adapter to coupled modules
+├── ports/effectcraft/            Only if isolating coupled code helps
+├── helpers/                      External plug-in or renderer processes
 ├── assets/                       App icons, presets and compositor.ftl
 ├── fixtures/                     Cleared plates and reference images
 ├── tests/                        Interaction and render comparisons
@@ -383,7 +389,7 @@ Inside a crate, use descriptive module, type and function names such as `panels`
 | `crates/media/` | Map sources and proxies, request frames and sample ranges, cache results and schedule playback against audio. | An ingest tool generates proxies without changing the cut. |
 | `crates/gpu/` | Share [device resources and diagnostics](#gpu-infrastructure) across providers, rendering and presentation. | A decoder and a compositor can check whether they can share a surface before either reserves memory. |
 | `crates/rendering/` | Describe the render once. CPU and GPU backends execute [shared effects, color transforms and compositing](#shared-gpu-effects-pipeline). | A render worker resolves a pinned snapshot and reports missing inputs. |
-| `crates/vfx/` | Share portable scene records and evaluation. Keep dependencies from the [EffectCraft port](#standalone-effects-application) in `suite-vfx`. | A VFX artist prepares a replacement while the editor plays the accepted render. |
+| `crates/vfx/` | Share portable scene records and evaluation. Keep [native authoring and plug-in hosting](#standalone-effects-application) in `suite-vfx`. | A VFX artist prepares a replacement while the editor plays the accepted render. |
 | `crates/audio/` | Process samples, route buses and mix sound. The project retains separate audio-edit and mix revisions. | A mixer rides a fader without moving a clip. |
 | `crates/interchange/` | Translate external formats and report omissions. | A sound editor checks channel mappings and sample positions during an AAF handoff. |
 | `crates/providers/` | Implement media requests with FFmpeg, browser WebCodecs or optional camera providers. | The desktop opens an original and the browser seeks its indexed proxy. |
@@ -398,6 +404,8 @@ Keep dependencies one-way. The project libraries must work without a UI, FFmpeg 
 Keep Rune dependencies within the UI crates and graphical hosts. A headless export can use the same source mapping and rendering libraries while requesting every frame independently of the playback clock.
 
 ### Shared media cache
+
+**First candidate.** Test the FX fork’s cache before introducing another implementation. Trace the same EXR frame through FX preview, editor playback, a thumbnail and a filmstrip. Share source decoding where keys match. Distinguish processed results by revision, channels, transform, alpha, resolution and quality. Change a mask, cancel an earlier seek and evict the preview. Check which entries survive and that a retained publication stays readable.
 
 **Proposed ownership.** Use one Rust library, `suite-cache`, for bins, timelines, monitors and render workers. The [folders under cache](#repository-layout) are modules within that library. `suite-media` maps requests to sources and proxies, media analysis computes waveform peaks and the render graph supplies processed images. Rune describes [what is visible](../HANDOFF.MD#thumbnails-and-filmstrips-in-rune) and displays results asynchronously.
 
@@ -533,6 +541,10 @@ Start with [the Rust-first component comparison](component-review.md). Keep time
 
 ## What to reuse from Craft Libs
 
+**Starting set for FX and Link.** Preserve the connected Craft Libs crates required by the FX lead’s working configuration, including transitive dependencies, features, tests and notices. Record the matching revisions of the fork, connector and libraries before changing versions. Import the cleared set into `suite-libs` with its layout intact where practical. Use `ports/craft-libs/` only if the source tree needs isolation. Keep original package names until a separate rename is useful. Exclude native-only dependencies from portable builds.
+
+For overlap with existing suite code, compare one consumer and its tests before consolidating. Keep one owner for each public operation. For example, translate the inherited clock to exact suite time at the boundary before changing either implementation. Preserve a working revision for rollback. The table below guides additional reuse beyond the required set.
+
 **Source review.** [FilmCraft 0.21.1’s manifest](https://github.com/storytold/filmcraft/blob/2b73242aa68e6e0dfee1e53066547fbc05d78a3a/Cargo.toml) already pins Craft Libs at `a754ce61`. The following candidates refer to that revision. Evaluate them independently of FilmCraft’s native project format.
 
 | Candidate | Proposed use and limit | Potential Cadence consumers |
@@ -549,11 +561,13 @@ Start with [the Rust-first component comparison](component-review.md). Keep time
 | [`craft-settings`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/settings/README.md) | Borrow migration, backup and damage reporting cases. Separate suite preferences from application layouts so a Cut save cannot overwrite an FX window arrangement. | `suite-settings` and host storage |
 | [`craft-media-testkit`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-testkit/src/lib.rs) | Share fixture generation and report unavailable tools separately from passing checks. For Cadence’s FFmpeg path, use independently specified frame numbers, sample impulses and color patches as references. Comparing two FFmpeg outputs alone could hide the same error. | Development only in `tools/media-testkit/` |
 
-**Selection rule.** Prefer a pinned dependency for a self-contained library. Extract a small routine with its tests when the dependency would bring in an unwanted subsystem. Maintain a fork only when substantial local changes justify tracking upstream fixes. Record the source revision, modifications, [notices](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/NOTICE), asset terms, transitive dependencies and test coverage for each choice.
+**Additional candidates.** Prefer a pinned dependency for a self-contained library. Extract a small routine with its tests when the dependency would bring in an unwanted subsystem. Record the source revision, modifications, [notices](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/NOTICE), asset terms, transitive dependencies and test coverage for each choice.
 
 For example, [`craft-media-source`](https://github.com/storytold/craft-libs/blob/a754ce614e68eaa6f767c8ede383085666f89264/crates/media-source/Cargo.toml) pulls in its audio, video and container libraries. The AAF reader also depends on `craft-audio` and `craft-media`. Check whether these dependencies are justified for interchange while FFmpeg handles general codecs. Keep the Cadence project model, storage and collaboration rules independent of Craft’s interchange model and `.fcproj` migrations. Develop editor effects incrementally. Keep the [EffectCraft port](#standalone-effects-application) in a separate application.
 
 ## Shared CPU/GPU media and rendering
+
+**First candidate.** Trace the [FX fork and connector](vfx-port.md#first-joint-check) before building a second GPU backend. The FX lead proposes reusable device, cache and rendering operations. The library and editor maintainers check the portable interfaces together. Measure compatibility with FFmpeg, optional camera RAW, CPU fallback and the Rune monitor independently.
 
 **First implementation priority alongside Rune and the format.** Start with a short sequence, a CPU reference and one accelerated path. [FilmCraft compares its GPU compositor against a CPU reference](https://github.com/storytold/filmcraft/blob/2b73242aa68e6e0dfee1e53066547fbc05d78a3a/docs/architecture.md#L17-L18). Evaluate that approach before expanding the effects library. A GPU-rendered interface alone tells us little about decoding, compositing or encoding performance.
 
@@ -621,22 +635,33 @@ Share the image operations used to create a result. Each department publishes it
 
 ### Standalone effects application
 
-**Parallel port.** Keep EffectCraft’s working egui interface available while moving the application into the [target layout](#repository-layout). Port isolated code directly to its long-term owner when that preserves behaviour. Keep coupled code together until it can move safely. The editor can ship with its own incremental effects and support for [published composites](project-format.md#effects-and-render-dependencies) while FX authoring evolves independently.
+**Decision · 18 December 2026.** Start from the FX lead’s GPU-enhanced EffectCraft fork and matching FilmCraft connector. After authorized import, develop independently, preserving provenance, notices and recoverable source revisions. Ongoing upstream merges and compatibility are outside the plan. Continue development in egui with the working scene format. The [target layout](#repository-layout) describes destinations as the code evolves.
+
+**Evidence and tradeoff.** The FX lead reports GPU-resident rendering into FilmCraft, revised caching, expanded EXR support, AEP import and native helper bridges. We have not inspected or benchmarked that revision. Starting there preserves existing work but also carries device and host dependencies. Compare each proposed extraction against [one cleared shot](vfx-port.md#first-joint-check).
 
 | Proposed location | Responsibility during the port |
 | --- | --- |
 | `suite-vfx/apps/desktop/` · `suite-vfx` | Start with egui. Introduce shared services incrementally. Switch the default shell to Rune once essential workflows pass comparison. |
 | `suite-vfx/crates/compositor/` · `suite-compositor` | Keep shot-specific tools here. Port interactions to Rune against the same commands, using shared design, workspace, widgets, viewer and timeline controls. |
 | `suite-libs/crates/vfx/composition/` · `suite-composition` | Own portable composition records, editable scene state and shot commands. Keep Rune and the temporary EffectCraft adapter out of the readable model. Delegate translation into render operations to `suite-evaluation`. |
-| `suite-vfx/crates/effectcraft/` · `suite-effectcraft` | Translate requests and results for retained upstream code. Keep egui, upstream project types and temporary dependencies out of shared libraries, the editor and WASM. Remove each bridge when the last dependent workflow has moved. |
+| `suite-vfx/crates/link/` and optional `crates/effectcraft/` | Serve requests from the working renderer. Adapt coupled modules as needed. Keep egui and native project types behind this boundary. |
+| `suite-vfx/crates/import/`, `crates/plugins/` and `helpers/` | Separate AEP scene import from AE or OFX plug-in execution. Preserve helper routes for external 3D and splat rendering. Check each provider, platform and distribution permission separately. |
+| `suite-libs/crates/providers/exr/`, `media/cache/`, `gpu/` and `rendering/` | Evaluate the inherited reader, cache, device services and image operations. Check EXR parts, named channels, data windows, precision, alpha and color. Keep artistic layer choices in the consuming app. |
+| `suite-editor/apps/desktop/` and `crates/editor/src/` | Adapt the FilmCraft receiver to the native host. Editor commands own placement mapping and acceptance. Rune presents results and status. |
 
-**Migration sequence.** Follow the [port inventory and comparison checks](vfx-port.md#incremental-port). Preserve a working reference for each change. Keep one authoritative scene and undo history per active session. An egui panel can invoke a shared operation before its Rune replacement exists. A Rune panel can use a retained operation through the adapter. Neither toolkit owns the project model.
+**Migration sequence.** Follow the [incremental port](vfx-port.md#incremental-port). Preserve a working reference for each change. Keep one authoritative scene and undo history per active session. An egui panel can invoke a shared operation before its Rune replacement exists. A Rune panel can use a retained operation through the adapter. Neither toolkit owns the project model.
 
-While the pipelines differ, exchange a versioned render and its interpretation. Keep the editable scene with VFX. If a legacy stage needs CPU pixels, measure that boundary and use an explicit transfer or an offline render. Keep the cut on its selected render until the editor explicitly accepts a complete replacement.
+**External tools.** Keep helper execution and recovery in the native host. Record provider identity, version, settings and required inputs with the result. On timeout, crash or missing plug-in, preserve the scene, retire pending frames and identify the unsupported operation. Offer a matching retained render or block incomplete final output. Keep provider binaries and credentials out of projects.
 
-Move one operation at a time onto the shared pipeline. Compare timing, edge pixels, alpha, color and resource use against the reference at each step. Try live evaluation only after the same shot survives a seek, a missing provider and a fresh reopen. Retire an older path only when retained deliveries can still be identified and any loss of regeneration capability is visible.
+**Adoption check.** Compare timing, edge pixels, alpha, color and resource use against the reference at each step. Before relying on live evaluation for delivery, test a seek, missing provider and fresh reopen with frozen inputs. Retire a path only when retained deliveries can still be identified and any loss of regeneration capability is visible.
 
 ### Cadence Link
+
+**First integration.** Bring both ends of the connector into the plan from the start. Reproduce one FX-to-FilmCraft frame, then adapt the receiver to a native Rune preview. Use an in-memory placement while the editor’s project format is designed. Connect the editing engine to that model afterwards. Keep FilmCraft storage, UI and internal project types out of the shared contract.
+
+**Open transport question.** Does the editor run the renderer in process or request frames from another process? Where are the device and queues created? Trace the actual calls and resources before choosing a transport. If the renderer still requires the original host, keep that pair for comparison and use a verified render in Cut until the adapter is ready.
+
+**Frame exchange.** The [request and reply](vfx-port.md#what-crosses-the-connector) bind a resolved source and exact time to a request ID and session generation. Use `core/links/` for revision policy, `media/frame/` for image interpretation and `gpu/` for ownership, readiness and release. A stale reply must release resources without updating the monitor. A frame request never acquires write ownership, accepts a revision or approves it.
 
 **Reference · 18 December 2026.** [Adobe Dynamic Link](https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/replace-clips-with-a-dynamically-linked-after-effects-composition.html) supports importing a composition, replacing selected clips and seeing updates from After Effects. Cadence proposes a similar workflow with [explicit revision and playback choices](project-format.md#cadence-link-references).
 
@@ -648,11 +673,11 @@ Move one operation at a time onto the shared pipeline. Compare timing, edge pixe
 | `crates/vfx/evaluation/` | Read a selected `suite-composition` revision and translate supported operations into `suite-graph`. Report unsupported nodes or unavailable inputs. Keep legacy evaluation in FX or a worker. |
 | `crates/rendering/graph/` | Describe operations, typed image inputs, time dependencies and outputs for Cut and FX. The render core schedules CPU or GPU execution. Keep graph definitions independent of either application and device API. |
 
-Start these responsibilities as modules if that keeps the first [rendered link](../ROADMAP.md#cadence-link) smaller. The editor needs only the link resolver and a media reader to use a published render. Once native evaluation works, Cut can render a supported composition with FX closed. Use the same evaluator in FX, Cut and headless exports. Keep native authoring and the interim port adapter out of the browser.
+Start these responsibilities as modules. Test [live preview and retained playback](../ROADMAP.md#cadence-link) independently. The editor needs only the link resolver and a media reader to play a published render. Rendering with FX closed requires a separate native evaluation check. Aim to reuse that evaluator in FX, Cut and headless exports. The browser consumes mapped proxies without native authoring or transport dependencies.
 
-**Live session.** Start with evaluation inside Cut. An explicitly connected FX session sends revision or preview identifiers, affected ranges and access to immutable inputs. A notification alone cannot supply an unsaved scene. Reject out-of-order results and request a fresh snapshot after a missed update. Tag previews by session and generation. On disconnect, label the preview stale and offer the last retained revision. Never use an uncommitted preview for delivery.
+**Live session.** An explicitly connected FX session supplies preview frames or immutable inputs for local evaluation. Send revision or preview identifiers and affected ranges. A notification alone cannot supply an unsaved scene. Reject out-of-order results and request a fresh snapshot after a missed update. Tag previews by session and generation. On disconnect, label the preview stale and offer the last retained revision. Never use an uncommitted preview for delivery.
 
-**Optional local GPU sharing.** Evaluate `crates/gpu/ipc/` independently after in-process rendering works. Let each process keep its own device and queues. Negotiate the adapter, format and synchronization mechanism before exchanging a surface. For a first comparison use linear premultiplied RGBA32F. Track ownership and completion in both directions by session and generation. On timeout or peer loss, retire outstanding handles and fall back to local evaluation or a verified render of the requested revision. Keep handles out of projects, remote workers and browser messages. Adopt this path only if it beats the simpler alternatives for the same output.
+**Optional local GPU sharing.** If the existing connector shares surfaces across processes, evaluate that path immediately. Reserve `crates/gpu/ipc/` for reusable transport. Let each process keep its own device and queues. Negotiate the adapter, format and synchronization mechanism before exchanging a surface. Compare at the fork’s native precision and record conversions. Track ownership and completion in both directions by session and generation. On timeout or peer loss, retire outstanding handles and fall back to local evaluation or a verified render of the requested revision. Keep handles out of projects, remote workers and browser messages. Adopt this path only if it beats the simpler alternatives for the same output.
 
 **Failure during Send.** Recheck the Cut placement and its base revision after FX creates the composition. If the placement has changed or the editor lost ownership, leave the edit untouched and show the new FX composition for later linking. Resolve an uncertain save by its operation identity before retrying. Reversing the replacement restores the original clips without deleting the artist’s scene.
 
